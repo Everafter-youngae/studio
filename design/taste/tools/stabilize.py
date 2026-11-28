@@ -29,7 +29,7 @@ def band(base,H):
     for x in range(b.width):
       if abs(x+.5-cx)>half:p[x,y]=(0,0,0,0)
   return b,cx,wid
-def plant(base,H,tgt,x0=0,x1=None,clear=.8,grow=2):
+def plant(base,H,tgt,x0=0,x1=None,clear=.8,grow=2,keep_white=False):
   b,bcx,bw=band(base,H);tt,tcx,tw=geo(tgt,x0,x1);k=tw/bw
   if abs(k-1)>.06:
     nb=b.resize((max(1,round(b.width*k)),max(1,round(b.height*k))),Image.LANCZOS);q=nb.load()
@@ -40,7 +40,10 @@ def plant(base,H,tgt,x0=0,x1=None,clear=.8,grow=2):
   else:k=1
   out=tgt.copy();o=out.load();W,Hh=out.size;half=tw/2+grow;x1=x1 or W
   for y in range(tt,min(Hh,tt+int((H if k==1 else H/k*k)*0+tw/bw*H*clear))):
-    for x in range(max(x0,int(tcx-half)),min(x1,int(tcx+half)+1)):o[x,y]=(0,0,0,0)
+    for x in range(max(x0,int(tcx-half)),min(x1,int(tcx+half)+1)):
+      c=o[x,y]
+      if keep_white and c[3] and min(c[:3])>205 and max(c[:3])-min(c[:3])<28:continue   # 옆 사람의 면사포(흰 무채색)는 남김
+      o[x,y]=(0,0,0,0)
   dx=round(tcx-bcx);bp=b.load()
   for y in range(b.height):
     for x in range(b.width):
@@ -90,27 +93,21 @@ mouth(mc,'open').save('mc-talk-0.png');mouth(mc,'half').save('mc-talk-1.png')
 plant(mc,HEAD_H['mc'],L('mc-intro')).save('mc-intro.png')
 for n in ['mc-bow-0','mc-bow-1','mc-bow-2']:warm_eyes(L(n),geo(L(n))[0]).save(n+'.png')
 # ── 신랑·신부 ── 대기 0번 머리를 손 흔들기·걷기에
+# 신부 기준 얼굴 = 새로 받은 정면 인사 그림의 첫 장(손 흔들기·인사와 같은 그림이라 그 둘은 원본 그대로 이어짐).
+# 처음 시트의 대기 얼굴을 손 흔들기에 덮어씌우면 얼굴 크기·면사포·목선이 달라 목과 몸통 사이에 이음매가 생겼음(2026-11-28)
+L('bride-bow-0').save('bride-idle-0.png')
 for w in ['groom','bride']:
   b=L(w+'-idle-0');H=HEAD_H[w]
   breathe(b,H).save(w+'-idle-1.png')
   for n in [f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
-  # 손 흔들기: 손이 얼굴 옆까지 올라오므로 원래 머리를 비우지 않고 기준 머리를 위에 덮음(비우면 손이 지워짐)
-  for n in [w+'-wave-0',w+'-wave-1']:plant(b,H,L(n),clear=0 if w=='bride' else .8).save(n+'.png')
-  b.save(w+'-bow-0.png') if w=='bride' else None   # 신부 인사 첫 장 = 대기 얼굴(시작할 때 얼굴이 바뀌지 않게)
+  if w=='groom':
+    for n in [w+'-wave-0',w+'-wave-1']:plant(b,H,L(n)).save(n+'.png')   # 신부 손 흔들기는 기준 얼굴과 같은 그림이라 원본 그대로
   up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
   for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')
-# ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰), 뒷모습은 1번 프레임 머리로 통일
+# ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰)
 for i in range(4):
   n=f'couple-walk-down-{i}';im=L(n)
   # 행진 그림의 원래 머리가 더 커서, 원래 턱선이 남지 않게 머리 전체(1.0)와 폭 +4 를 비우고 심음
-  im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4);im=plant(L('bride-idle-0'),HEAD_H['bride'],im,60,120,clear=1.0,grow=4);im.save(n+'.png')
-def half(im,keep_left):
-  out=im.copy();p=out.load()
-  for y in range(out.height):
-    for x in range(out.width):
-      if (x>=60)==keep_left:p[x,y]=(0,0,0,0)
-  return out
-cb=L('couple-walk-up-1');gl,br=half(cb,True),half(cb,False)
-for i in [0,2,3]:
-  n=f'couple-walk-up-{i}';im=plant(gl,44,L(n),0,60);im=plant(br,46,im,60,120);im.save(n+'.png')
+  im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);im.save(n+'.png')   # 신부: 턱까지만(44줄 — 50줄이면 드러난 어깨·목선이 따라와 가슴께에 겹침), 넓게 비우면 면사포가 지워져 빈칸
+# 손잡고 걷는 뒷모습(입장)은 손대지 않음 — 얼굴이 안 보여 사람이 바뀌어 보이지 않고, 머리를 옮겨 심으면 머리·면사포가 끊겨 보였음
 print('stabilized: one face per person')
