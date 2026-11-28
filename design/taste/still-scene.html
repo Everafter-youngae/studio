@@ -36,7 +36,12 @@ html,body{height:100%;background:var(--night);overflow:hidden}
 const WW=+(new URLSearchParams(location.search).get('w')||288),K=WW/192;
 const WORLD={w:WW,h:Math.round(320*K)},SAFE_W=Math.round(176*K),STAGE_H=Math.round(180*K);
 const CAM_STAGE={x:WW/2,y:0};
-const img=new Image();img.src=WW===192?'still-world.png':`still-world-${WW}.png`;
+const Q=new URLSearchParams(location.search),LAYERS=WW===288&&Q.get('scene')!=='a';   // 288 은 기본으로 '분리된 에셋' 장면, ?scene=a 는 목표 그림 한 장
+const load=src=>{const i=new Image();i.src=src;return i};
+const img=load(LAYERS?'bg-world.png':WW===192?'still-world.png':`still-world-${WW}.png`);
+/* 분리된 에셋: 배경 → 사회자(대기 2프레임) → 단상 가림판. 사회자 발끝 (58,193), 단상 판은 (24,148) 에 */
+const MC=[load('mc-idle-0.png'),load('mc-idle-1.png')],LECT=load('lectern-front.png'),FACE=load('mc-face.png');
+const MC_FOOT={x:58,y:181},CELL={w:72,h:96,ax:36,ay:93};let mcFrame=0;
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
   const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
@@ -44,11 +49,18 @@ function layout(){if(!img.naturalWidth)return;
   const S=D/dpr,vw=Math.min(WORLD.w,Math.floor(availW/S)),vh=Math.min(WORLD.h,Math.floor(availH/S));
   const v=document.getElementById('view');v.width=vw*D;v.height=vh*D;v.style.width=vw*D/dpr+'px';v.style.height=vh*D/dpr+'px';
   const sx=Math.max(0,Math.min(WORLD.w-vw,Math.round(CAM_STAGE.x-vw/2))),sy=Math.max(0,Math.min(WORLD.h-vh,CAM_STAGE.y));
-  const x=v.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,sx,sy,vw,vh,0,0,vw*D,vh*D);
+  const x=v.getContext('2d');x.imageSmoothingEnabled=false;
+  const paint=()=>{x.clearRect(0,0,v.width,v.height);x.drawImage(img,sx,sy,vw,vh,0,0,vw*D,vh*D);
+    if(LAYERS){const at=(im,wx,wy)=>{if(im.naturalWidth)x.drawImage(im,(wx-sx)*D,(wy-sy)*D,im.naturalWidth*D,im.naturalHeight*D)};
+      at(MC[mcFrame],MC_FOOT.x-CELL.ax,MC_FOOT.y-CELL.ay);   // 사회자 먼저
+      at(LECT,24,148)}};                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
+  paint();window.__paint=paint;
   dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
   // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
-  const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
+  const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);if(LAYERS){if(FACE.naturalWidth)fx.drawImage(FACE,0,1)}else fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
   document.getElementById('info').textContent=`${innerWidth}×${innerHeight} ×${dpr}  월드 ${WW}점  점 하나=${D}×${D}기기px(${S.toFixed(2)}CSSpx)  보이는 ${vw}×${vh}  잘린 가로 ${WORLD.w-vw}`;
 }
-img.onload=layout;addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
+img.onload=layout;for(const i of [...MC,LECT,FACE])i.onload=layout;
+setInterval(()=>{if(!LAYERS)return;mcFrame^=1;window.__paint&&window.__paint()},600);   // 대기: 숨쉬기 2프레임 600ms
+addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 </script></body></html>
