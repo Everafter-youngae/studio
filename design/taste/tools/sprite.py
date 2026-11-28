@@ -11,7 +11,7 @@ import argparse
 from collections import deque
 from PIL import Image
 a=argparse.ArgumentParser();a.add_argument('src');a.add_argument('dst')
-a.add_argument('--box',nargs=4,type=int,required=True);a.add_argument('--height',type=float,required=True)
+a.add_argument('--box',nargs=4,type=int,required=True);a.add_argument('--height',type=float);a.add_argument('--scale',type=float,help='--height 대신: 원본 픽셀 → 점 배율. 인사처럼 키가 줄어드는 프레임은 대기 프레임의 배율을 그대로')
 a.add_argument('--cell',nargs=2,type=int,default=[72,96]);a.add_argument('--anchor',nargs=2,type=int,default=[36,93])
 a.add_argument('--colors',type=int,default=32);a.add_argument('--tol',type=int,default=34)
 o=a.parse_args()
@@ -31,8 +31,25 @@ rgba=im.convert('RGBA');p=rgba.load()
 for y in range(H):
   for x in range(W):
     if bg[y][x]:p[x,y]=(0,0,0,0)
+# 가장 큰 덩어리만: 반짝이·느낌표 같은 떨어진 효과 표시와, 잘린 옆 프레임 조각을 버림
+seen=[[False]*W for _ in range(H)];best=[]
+for y0 in range(H):
+  for x0 in range(W):
+    if bg[y0][x0] or seen[y0][x0]:continue
+    comp=[];dq=deque([(x0,y0)]);seen[y0][x0]=True
+    while dq:
+      x,y=dq.popleft();comp.append((x,y))
+      for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+        if 0<=i<W and 0<=j<H and not bg[j][i] and not seen[j][i]:seen[j][i]=True;dq.append((i,j))
+    if len(comp)>len(best):best=comp
+keep=set(best)
+for y in range(H):
+  for x in range(W):
+    if not bg[y][x] and (x,y) not in keep:p[x,y]=(0,0,0,0)
 bb=rgba.getbbox();fig=rgba.crop(bb)
-k=o.height/fig.height;w,h=max(1,round(fig.width*k)),round(fig.height*k)
+k=o.scale if o.scale else o.height/fig.height
+print('source figure height',fig.height,'scale',round(k,4))
+w,h=max(1,round(fig.width*k)),round(fig.height*k)
 # 색은 '불투명한 점만'의 평균이 되게: 알파를 곱해 줄이고 다시 나눔
 pm=Image.new('RGBA',fig.size);pp=pm.load();fp=fig.load()
 for y in range(fig.height):

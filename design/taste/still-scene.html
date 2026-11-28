@@ -18,6 +18,8 @@ html,body{height:100%;background:var(--night);overflow:hidden}
 #dlg .who{font:12px Galmuri11,monospace;color:var(--ink);margin:4px 0 8px}
 #line{font:15px/1.65 Galmuri11,monospace}
 #info{position:fixed;left:6px;bottom:4px;font:10px monospace;color:#9FB}
+#ctl{position:fixed;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:9}
+#ctl button{font:12px Galmuri11,monospace;padding:6px 10px;background:var(--ivory);border:1px solid var(--night);cursor:pointer}
 </style></head><body>
 <section id="hall">
   <ol id="steps"><li class="now">개식 선언</li><li>축하 박수</li><li>행진</li></ol>
@@ -40,10 +42,20 @@ const Q=new URLSearchParams(location.search),LAYERS=WW===288&&Q.get('scene')!=='
 const load=src=>{const i=new Image();i.src=src;return i};
 const img=load(LAYERS?'bg-world.png':WW===192?'still-world.png':`still-world-${WW}.png`);
 /* 분리된 에셋: 배경 → 사회자(대기 2프레임) → 단상 가림판. 사회자 발끝 (58,193), 단상 판은 (24,148) 에 */
-const MC=[load('mc-idle-0.png'),load('mc-idle-1.png')],LECT=load('lectern-front.png'),FACE=load('mc-face.png');
-const MC_FOOT={x:58,y:181},CELL={w:72,h:96,ax:36,ay:93};let mcFrame=0;
-/* 신랑·신부 — 무대 가운데, 버진로드 양쪽. 발끝 깊이는 단상 아래 끝과 같게 */
-const COUPLE=[{f:[load('groom-idle-0.png'),load('groom-idle-1.png')],x:119,y:202,ph:1},{f:[load('bride-idle-0.png'),load('bride-idle-1.png')],x:173,y:202,ph:0}];
+const LECT=load('lectern-front.png'),FACE=load('mc-face.png'),CELL={w:72,h:96,ax:36,ay:93};
+/* ── 동작 표 (규격서 §7: 프레임 시간만 가짐. 위치 이동과는 따로) ──
+   [그림 이름, ms]. loop:false 인 동작은 한 번 하고 대기로 돌아감 */
+const SEQ={
+  idle:{loop:true, f:w=>[[w+'-idle-0',600],[w+'-idle-1',600]]},
+  talk:{loop:true, f:w=>[[w+'-talk-0',180],[w+'-talk-1',180]]},
+  bow: {loop:false,f:w=>[[w+'-bow-0',120],[w+'-bow-1',150],[w+'-bow-2',700],[w+'-bow-1',150],[w+'-bow-0',120]]},
+  clap:{loop:true, f:w=>[[w+'-clap-0',140],[w+'-clap-1',140]]}};
+const IMG={};for(const w of ['mc','groom','bride'])for(const k of ['idle-0','idle-1','bow-0','bow-1','bow-2','clap-0','clap-1',...(w==='mc'?['talk-0','talk-1']:[])])IMG[w+'-'+k]=load(w+'-'+k+'.png');
+/* 사회자는 단상 뒤(고정 가림), 신랑·신부는 무대 가운데 — 간격 54점 */
+const ACT={mc:{x:58,y:181,s:'idle',t0:0},groom:{x:119,y:202,s:'idle',t0:300},bride:{x:173,y:202,s:'idle',t0:0}};
+function play(w,s){ACT[w].s=s;ACT[w].t0=performance.now()}
+function frameOf(w,now){const a=ACT[w],q=SEQ[a.s].f(w),tot=q.reduce((t,f)=>t+f[1],0);let t=now-a.t0;
+  if(!SEQ[a.s].loop&&t>=tot){a.s='idle';a.t0=now;return frameOf(w,now)}t%=tot;for(const [n,ms] of q){if(t<ms)return IMG[n];t-=ms}return IMG[q[0][0]]}
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
   const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
@@ -54,18 +66,25 @@ function layout(){if(!img.naturalWidth)return;
   const x=v.getContext('2d');x.imageSmoothingEnabled=false;
   const paint=()=>{x.clearRect(0,0,v.width,v.height);x.drawImage(img,sx,sy,vw,vh,0,0,vw*D,vh*D);
     if(LAYERS){const at=(im,wx,wy)=>{if(im.naturalWidth)x.drawImage(im,(wx-sx)*D,(wy-sy)*D,im.naturalWidth*D,im.naturalHeight*D)};
-      at(MC[mcFrame],MC_FOOT.x-CELL.ax,MC_FOOT.y-CELL.ay);   // 사회자 먼저
+      const now=performance.now();
+      at(frameOf('mc',now),ACT.mc.x-CELL.ax,ACT.mc.y-CELL.ay);   // 사회자 먼저
       at(LECT,24,148);
       x.fillStyle='rgba(120,70,40,.16)';   // 발밑 그림자 — 점 단위 타원(가로 반지름 rx, 세로 3점)
-      for(const c of COUPLE){const rx=c===COUPLE[1]?24:18;for(let j=-1;j<=1;j++){const hw=Math.round(rx*Math.sqrt(1-(j/2)**2));x.fillRect((c.x-hw-sx)*D,(c.y+j-sy)*D,hw*2*D,D)}}
-      for(const c of COUPLE)at(c.f[mcFrame^c.ph],c.x-CELL.ax,c.y-CELL.ay)}};   // 두 사람은 숨쉬기 박자를 서로 어긋나게                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
+      for(const c of [ACT.groom,ACT.bride]){const rx=c===ACT.bride?24:18;for(let j=-1;j<=1;j++){const hw=Math.round(rx*Math.sqrt(1-(j/2)**2));x.fillRect((c.x-hw-sx)*D,(c.y+j-sy)*D,hw*2*D,D)}}
+      for(const w of ['groom','bride'])at(frameOf(w,now),ACT[w].x-CELL.ax,ACT[w].y-CELL.ay)}};   // 신랑은 숨쉬기 박자를 300ms 어긋나게                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
   paint();window.__paint=paint;
   dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
   // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
   const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);if(LAYERS){if(FACE.naturalWidth)fx.drawImage(FACE,0,1)}else fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
   document.getElementById('info').textContent=`${innerWidth}×${innerHeight} ×${dpr}  월드 ${WW}점  점 하나=${D}×${D}기기px(${S.toFixed(2)}CSSpx)  보이는 ${vw}×${vh}  잘린 가로 ${WORLD.w-vw}`;
 }
-img.onload=layout;for(const i of [...MC,LECT,FACE,...COUPLE.flatMap(c=>c.f)])i.onload=layout;
-setInterval(()=>{if(!LAYERS)return;mcFrame^=1;window.__paint&&window.__paint()},600);   // 대기: 숨쉬기 2프레임 600ms
-addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
+img.onload=layout;for(const i of [LECT,FACE,...Object.values(IMG)])i.onload=layout;
+(function tick(){requestAnimationFrame(tick);if(LAYERS&&window.__paint)window.__paint()})();
+/* 시험용 버튼 — 동작을 하나씩, 또는 순서대로 */
+const ui=document.createElement('div');ui.id='ctl';document.body.appendChild(ui);
+const B=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;ui.appendChild(b)};
+const all=s=>{for(const w in ACT)play(w,s)};
+B('대기',()=>all('idle'));B('사회자 말하기',()=>{all('idle');play('mc','talk')});B('신랑·신부 인사',()=>{play('mc','idle');play('groom','bow');setTimeout(()=>play('bride','bow'),120)});
+B('다 같이 박수',()=>all('clap'));
+B('순서대로 ▶',()=>{all('idle');play('mc','talk');setTimeout(()=>{play('mc','idle');play('groom','bow');play('bride','bow')},2600);setTimeout(()=>all('clap'),4200);setTimeout(()=>all('idle'),7200)});addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 </script></body></html>
