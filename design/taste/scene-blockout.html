@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://cdn.jsdelivr.net/npm/galmuri@2.39.3/dist/galmuri.css" rel="stylesheet">
+<style>body{margin:0;background:#F3EEE3;font-family:Galmuri11,monospace;color:#222;padding:24px}
+.wrap{display:flex;gap:28px;align-items:flex-start}canvas{image-rendering:pixelated;display:block;border:1px solid #CFC6B2}
+.cap{font-size:13px;margin:0 0 8px;color:#357289}.small{display:flex;flex-direction:column;gap:14px}</style></head><body>
+<div class="wrap"><div><p class="cap">월드 전체 (360×450 점 · 2배) — 점선은 휴대폰 카메라</p><canvas id="w"></canvas></div>
+<div class="small" id="shots"></div></div>
+<script>
+const WW=360,WH=450,Z=2,cv=document.getElementById('w');cv.width=WW*Z;cv.height=WH*Z;const x=cv.getContext('2d');x.scale(Z,Z);x.imageSmoothingEnabled=false;
+const P={ivory:'#FFFDF5',cream:'#F6EAD2',stone:'#EADBC0',stone2:'#D9C6A3',wood:'#B9835A',wood2:'#8E5E3D',wood3:'#6E4630',floor:'#F1E3C6',floor2:'#E7D4B0',
+  sky:'#64AAC3',skyL:'#9FCFDE',ink:'#357289',banana:'#FFEBB0',ban2:'#F6D27A',leaf:'#7FA98A',leaf2:'#5C8768',pink:'#F4B6B4',drape:'#FBF3E2',drape2:'#EBDDC2',
+  char:'#2A2730',white:'#FFFFFF',skin:'#FCE3CF',hair:'#5E3B2C',hairD:'#2A2630'};
+const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+const E=(c,cx,cy,rx,ry)=>{x.fillStyle=c;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
+/* 바닥 — 3/4 위에서 내려다본 평면. 벽은 앞면만, 물건은 '윗면 + 앞면' */
+R(P.floor,0,0,WW,WH);for(let j=96;j<WH;j+=12)for(let i=(j/12%2)*12;i<WW;i+=24)R(P.floor2,i,j,12,12);
+/* 뒷벽 (0~96): 돌벽, 가운데 아치 문, 위에 드레이프 */
+R(P.stone,0,0,WW,96);for(let j=8;j<96;j+=10)for(let i=(j/10%2)*9;i<WW;i+=18)R(P.stone2,i,j,17,1);R(P.stone2,0,92,WW,4);
+E(P.wood2,180,40,26,30);R(P.wood2,154,40,52,52);E(P.wood,180,40,23,27);R(P.wood,157,40,46,52);R(P.wood2,179,16,2,76);R(P.ban2,172,58,3,3);R(P.ban2,185,58,3,3);
+for(let i=0;i<WW;i+=60){x.fillStyle=P.drape;x.beginPath();x.moveTo(i,0);x.quadraticCurveTo(i+30,34,i+60,0);x.fill();x.strokeStyle=P.drape2;x.lineWidth=1;x.beginPath();x.moveTo(i,0);x.quadraticCurveTo(i+30,30,i+60,0);x.stroke();R(P.sky,i+57,0,6,14)}
+for(const sx of [40,320]){R(P.stone2,sx-14,30,28,62);E(P.sky,sx,30,14,14);R(P.skyL,sx-11,30,22,58);R(P.banana,sx-9,34,18,52)}
+/* 양옆 나무 화분 */
+for(const sx of [22,338]){E(P.leaf2,sx,108,22,24);E(P.leaf,sx-4,102,17,18);R(P.wood2,sx-12,124,24,14);R(P.wood,sx-12,124,24,4)}
+/* 무대: 반원 단 (윗면 + 앞면 6점) */
+E(P.wood3,180,154,104,40);E(P.cream,180,148,104,40);E(P.ivory,180,146,98,36);R(P.floor,0,96,WW,18);
+for(const sx of [-1,1])for(let k=0;k<3;k++){}
+/* 꽃 아치 (무대 뒤) */
+x.strokeStyle=P.leaf2;x.lineWidth=6;x.beginPath();x.arc(180,128,52,Math.PI,0);x.stroke();
+for(let a=Math.PI;a<=2*Math.PI+.01;a+=.17){const fx=180+Math.cos(a)*52,fy=128+Math.sin(a)*52;E([P.pink,P.banana,P.white][(a*10|0)%3],fx,fy,4,4)}
+for(const sx of [128,232]){R(P.leaf2,sx-3,128,6,30);E(P.pink,sx,140,5,5);E(P.banana,sx,150,4,4)}
+/* 사회자 + 단상: 사회자가 먼저, 단상 앞면이 하반신을 가림 */
+const person=(cx,fy,h,{body,head,hair,label,back,veil})=>{const hh=h*.48,bh=h-hh;
+  if(veil){x.fillStyle='rgba(235,244,250,.95)';x.beginPath();x.ellipse(cx,fy-bh*.8,hh*.62,bh*.95,0,0,7);x.fill()}
+  E(body,cx,fy-bh*.5,hh*.38,bh*.55);E(back?hair:P.skin,cx,fy-bh-hh*.45,hh*.5,hh*.48);
+  if(!back){x.fillStyle=hair;x.beginPath();x.ellipse(cx,fy-bh-hh*.62,hh*.54,hh*.36,0,Math.PI,0);x.fill();R(P.char,cx-hh*.2,fy-bh-hh*.42,2,3);R(P.char,cx+hh*.2-2,fy-bh-hh*.42,2,3)}
+  if(label){x.font='9px Galmuri11';x.fillStyle=P.ink;x.textAlign='center';x.fillText(label,cx,fy+10)}};
+person(118,150,40,{body:P.char,hair:P.hair,label:''});
+R(P.ink,104,128,28,22);R(P.sky,104,124,28,6);R(P.banana,104,134,28,2);
+x.font='9px Galmuri11';x.fillStyle=P.ink;x.textAlign='center';x.fillText('사회자 · 단상 뒤',118,170);
+/* 신랑 신부 — 무대 가운데, 인사할 자리 */
+person(166,160,40,{body:P.char,hair:P.hairD});person(194,160,40,{body:P.white,hair:P.hair,veil:true});
+x.fillText('신랑 · 신부',180,176);
+/* 버진로드 (무대 앞 → 아래 문) */
+R(P.ink,160,186,40,WH-186);R(P.sky,162,186,36,WH-186);for(let k=0;k<70;k++)R(k%2?P.banana:P.white,166+((k*37)%28),192+((k*53)%250),2,1);
+/* 하객 벤치 — 뒤에서 본 등받이 + 앉은 하객의 머리 */
+const pew=(a,b,y)=>{R(P.wood3,a,y+8,b-a,4);R(P.wood2,a,y,b-a,9);R(P.wood,a,y,b-a,3);R(P.wood3,a+2,y+12,4,6);R(P.wood3,b-6,y+12,4,6)};
+const HAIRS=['#3F2D24','#22202A','#7A5236','#57392A','#8E8F98','#2E2623','#A0683C'],TOPS=['#8FB3A0','#C9B79C','#7C9CB0','#EBD489','#A98274','#F4B6B4','#5D6B7A'];
+let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+for(let row=0;row<5;row++){const y=212+row*44;
+  for(const [a,b] of [[34,150],[210,326]]){for(let gx=a+12;gx<b-6;gx+=22){if(rnd()<.15)continue;const hc=HAIRS[rnd()*7|0],tc=TOPS[rnd()*7|0];E(tc,gx,y-2,8,7);E(hc,gx,y-12,8.5,8)}pew(a,b,y)}}
+x.fillText('하객석 — 등받이 뒤로 머리와 어깨',92,438);
+/* 입장 동선 */
+x.strokeStyle=P.ban2;x.setLineDash([3,3]);x.lineWidth=1.5;x.beginPath();x.moveTo(180,440);x.lineTo(180,190);x.stroke();x.setLineDash([]);
+x.fillStyle=P.ban2;x.beginPath();x.moveTo(180,186);x.lineTo(175,196);x.lineTo(185,196);x.fill();
+/* 휴대폰 카메라 (195×270 점 = 390px 폭 화면) */
+const SHOTS=[['① 개식 선언 — 무대 가까이',82,20],['② 입장 — 버진로드 따라',82,176],['③ 행진 · 기념사진 — 전체',0,0]];
+x.lineWidth=1.5;x.setLineDash([5,3]);
+for(const [n,a,b] of SHOTS.slice(0,2)){x.strokeStyle='#C2454E';x.strokeRect(a+.5,b+.5,195,270);x.fillStyle='#C2454E';x.textAlign='left';x.fillText(n,a+4,b+12)}
+x.setLineDash([]);
+/* 오른쪽: 휴대폰에서 실제로 보이는 두 장면 */
+const shots=document.getElementById('shots');
+for(const [n,a,b] of SHOTS.slice(0,2)){const p=document.createElement('p');p.className='cap';p.textContent=n+' (휴대폰 화면 그대로)';const c=document.createElement('canvas');c.width=195*2;c.height=270*2;
+  const k=c.getContext('2d');k.imageSmoothingEnabled=false;k.drawImage(cv,a*Z,b*Z,195*Z,270*Z,0,0,390,540);const d=document.createElement('div');d.appendChild(p);d.appendChild(c);shots.appendChild(d)}
+</script></body></html>

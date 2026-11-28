@@ -70,6 +70,12 @@ button,input{font:inherit;color:inherit}
 @media (min-width:900px){#wm{padding:8px 11px}#wm b{font-size:18px}#wm i{font-size:7.6px;margin-top:3px}}
 #skip{position:absolute;right:8px;bottom:8px;height:30px;padding:0 10px;border:1px solid var(--night);background:var(--ivory);color:var(--night);font-family:Galmuri11,monospace;font-size:12px;line-height:1;cursor:pointer}
 #skip[hidden]{display:none}
+#gate{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);min-width:150px;padding:7px 12px 8px;background:var(--ivory);color:var(--night);border:1px solid var(--night);font-family:Galmuri11,monospace;line-height:1;text-align:center;user-select:none;-webkit-user-select:none}
+#gate b{font-weight:400;font-size:15px}
+#gate i{display:block;height:5px;margin:7px 0 6px;background:#E6DCC4}#gate u{display:block;height:100%;width:100%;background:var(--sky);text-decoration:none}
+#gate small{font-size:10px;opacity:.7}
+#gate[hidden]{display:none}
+#frame.tap{cursor:pointer;touch-action:manipulation}
 #mute{position:absolute;top:8px;right:8px;width:34px;height:34px;border:1px solid var(--night);background:var(--ivory);color:var(--night);font-family:Galmuri11,monospace;font-size:13px;line-height:1;cursor:pointer}
 
 /* 대사 상자 — 사회자가 주인공 */
@@ -113,7 +119,7 @@ button,input{font:inherit;color:inherit}
 <section id="intro">
   <div class="in-top">
     <a class="mark" href="../" aria-label="Everafter Youngae 홈으로"><b>EVERAFTER</b><i><span>Y</span><span>O</span><span>U</span><span>N</span><span>G</span><span>A</span><span>E</span></i></a>
-    <p class="kicker">Simulation<br>1 min · Sound on</p>
+    <p class="kicker">Simulation<br>Sound on</p>
   </div>
   <div class="in-wrap">
     <h1>사회자 시뮬레이션</h1>
@@ -146,6 +152,7 @@ button,input{font:inherit;color:inherit}
     <div id="wm" aria-label="Everafter Youngae"><b>EVERAFTER</b><i><span>Y</span><span>O</span><span>U</span><span>N</span><span>G</span><span>A</span><span>E</span></i></div>
     <button id="mute" type="button" aria-label="소리 끄기">♪</button>
     <button id="skip" type="button" hidden>건너뛰기 ›</button>
+    <div id="gate" hidden><b id="gN">👏 0 / 12</b><i><u id="gBar"></u></i><small id="gS">화면을 톡톡 두드려 주세요</small></div>
     <div id="end">
       <div class="card">
         <img id="photo" alt="두 분의 이름이 적힌 기념사진">
@@ -153,13 +160,14 @@ button,input{font:inherit;color:inherit}
         <div class="acts"><a class="pri" href="../ask.html" target="_top">두 분의 이야기를 들려주세요 →</a>
         <button id="save" type="button">사진 저장</button>
         <button id="again" type="button">다시 보기</button></div>
+        <p class="tip" id="clapNote" hidden></p>
         <p class="tip">사진을 길게 눌러 저장할 수도 있습니다.</p>
       </div>
     </div>
   </div>
   <div id="dlg">
     <canvas id="face" width="54" height="54"></canvas>
-    <div><p class="who">사회자 · EVERAFTER</p><p id="line"></p></div>
+    <div><p class="who" id="who">사회자 · EVERAFTER</p><p id="line"></p></div>
   </div>
 </section>
 
@@ -178,11 +186,13 @@ const SCRIPT={
 const AUDIO_DIR='../assets/audio/taste/';
 /* 이름 녹음 (있을 때만): names/g_<신랑이름>.m4a = "지금부터, ○○님과"  ·  names/b_<신부이름>.m4a = "○○님의 결혼식을 시작하겠습니다."
    둘 다 있으면 개식 선언을 이 두 조각으로 이어 말하고, 하나라도 없으면 open.m4a 로 말합니다. */
-const STEPS=[['wait','착석 안내'],['open','개식 선언'],['groom','신랑 입장'],['bride','신부 입장'],['march','행진']];
+const STEPS=[['open','개식 선언'],['clap','축하 박수'],['march','행진']];
+/* 박수 관문 — 첫 박수부터 GATE_MS 안에 GATE_N 번이면 아치의 꽃이 다 피고 행진까지 이어집니다. 모자라면 행진 없이 기념사진으로. */
+const GATE_N=12,GATE_MS=6000;
 
 /* ───────── 색 ───────── */
 const C={sky:'#64AAC3',skyL:'#8FC6D8',ink:'#357289',deep:'#2C5E70',banana:'#FFEBB0',ivory:'#FFFDF5',soft:'#FFF8E4',char:'#222222',
-  tileA:'#FFFDF5',tileB:'#F6F0E0',wall:'#FFF8E4',wain:'#F4EBD4',stage:'#FBF4E2',plank:'#F2E8D0',edge:'#EADFC4',edge2:'#D6C8A6',leaf:'#86B08F',leaf2:'#5F8A6C'};
+  tileA:'#FFFDF5',tileB:'#F6F0E0',wall:'#FFF8E4',wain:'#F4EBD4',stage:'#FBF4E2',plank:'#F2E8D0',edge:'#EADFC4',edge2:'#D6C8A6',leaf:'#86B08F',leaf2:'#5F8A6C',pink:'#F6B3B0',pink2:'#E98F94'};
 const SKIN='#FCE2C8',SKIN_SH='#F0C3A2',BLUSH='#F8AFA6',MOUTH='#D07A6C',EYE='#2B2228',WHITE='#FFFFFF',DRESS_SH='#DCE8EF',VEIL='#F1F7FA';
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 
@@ -198,68 +208,168 @@ function Grid(w,h,oy=0){const a=new Array(w*h).fill(null),G={w,h,
   map(x,y,rows,pal){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.')G.set(x+i,y+j,pal[ch])}))},
   swap(y0,y1,from,to){for(let y=y0;y<=y1;y++)for(let x=0;x<w;x++)if(G.get(x,y)===from)G.set(x,y,to)},
   under(top,from,to){for(let y=-oy+1;y<h-oy;y++)for(let x=0;x<w;x++)if(G.get(x,y)===from&&G.get(x,y-1)===top)G.set(x,y,to)},
-  canvas(){const cv=document.createElement('canvas');cv.width=w+2;cv.height=h+2;const x=cv.getContext('2d'),at=(i,j)=>i>=0&&i<w&&j>=0&&j<h?a[j*w+i]:null;
+  canvas(oc='#1A1420',ot=.5){const cv=document.createElement('canvas');cv.width=w+2;cv.height=h+2;const x=cv.getContext('2d'),at=(i,j)=>i>=0&&i<w&&j>=0&&j<h?a[j*w+i]:null;
     for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){let c=at(i,j);
-      if(!c){const n=at(i,j-1)||at(i-1,j)||at(i+1,j)||at(i,j+1);if(n)c=mix(n,'#1A1420',.5)}
+      if(!c){const n=at(i,j-1)||at(i-1,j)||at(i+1,j)||at(i,j+1);if(n)c=mix(n,oc,ot)}
       if(c){x.fillStyle=c;x.fillRect(i+1,j+1,1,1)}}
     return cv}};return G}
 
-/* 눈 — 위는 짙게, 아래는 홍채색으로 밝아지고, 흰 점 하나 */
-function eye(g,x,y,iris,blink){const P={K:EYE,W:WHITE,I:iris,i:mix(iris,'#FFFFFF',.35)};
-  g.map(x,y,blink?['...','...','KKK','...']:['KKK','WKK','KII','iIi'],P)}
-
-/* ───────── 인물 (26×37칸, 발끝이 y=33) ─────────
-   머리가 키의 절반 — 큰 머리, 큰 눈, 볼터치. */
-const chibiCache={};
-function chibi(o){const key=JSON.stringify(o);if(chibiCache[key])return chibiCache[key];
-  const g=Grid(26,37,3),F=o.view==='f',st=o.style,{hair,top,bottom=top,shoe='#2A2226',acc=C.banana,iris='#6B4A36',role}=o;
-  const hl=mix(hair,'#FFFFFF',.3),hd=mix(hair,'#000000',.28),ts=mix(top,'#000000',.2),bride=role==='bride';
-  // 뒤에 깔리는 것
-  if(bride&&F)g.ell(13,15,11.5,13,VEIL,(x,y)=>y>=4);
-  if(F&&st==='bob')g.ell(13,12,10.5,8.5,hair);
-  if(F&&st==='long'){g.ell(13,12,10.5,9,hair);g.ell(13,19,9.5,6,hair)}
+/* ───────── 인물 (54×76칸 = 배경 점 27×38개 크기) ─────────
+   배경은 8비트 굵은 점 그대로, 인물만 두 배 촘촘한 점(HR)으로 그립니다 — 같은 크기 안에서 눈·눈썹·볼터치·입이 보이게.
+   2000년대 미니홈피 아바타풍: 머리가 키의 절반, 동그란 눈에 흰 점 하나, 볼터치, 가는 갈색 윤곽.
+   '화풍'만 빌리고 특정 서비스의 캐릭터·옷·아이템은 옮기지 않습니다.
+   발끝은 y=73 — 캔버스(56×78)를 배경 점 28×39 로 그리면 예전 인물과 같은 자리에 섭니다. */
+/* ART: 인물 그림의 점 밀도(배경 점 하나에 인물 점 둘). HR: 예식장 캔버스의 밀도(배경 점 하나에 화면 칸 넷).
+   HR 을 ART 의 두 배로 두면 사회자 스프라이트를 1.5배(점 하나 = 3칸)로 그려도 점이 고르게 떨어집니다. */
+const ART=2,HR=4,SHOE='#3A2E30';
+const miniCache={};
+/* 머리 결 — 머리카락 칸 위에만 찍습니다 */
+function onHair(g,hair,x,y,c){if(g.get(x,y)===hair)g.set(x,y,c)}
+function shine(g,hair,hl,y0){for(let x=14;x<=40;x++){if(x%6===0)continue;const y=Math.round(y0+((x-27)/13)**2*5);onHair(g,hair,x,y,hl);onHair(g,hair,x,y+1,hl)}}
+function mini(o){const key=JSON.stringify(o);if(miniCache[key])return miniCache[key];
+  const g=Grid(54,76),{hair,top='#5D6B7A',bottom=top,role,style,iris='#6B4A3C'}=o,back=o.view==='b',bride=role==='bride',mcR=role==='mc',groomR=role==='groom';
+  const hl=mix(hair,'#FFFFFF',.32),hd=mix(hair,'#000000',.38),hm=mix(hair,'#FFFFFF',.12),ts=mix(top,'#000000',.2),tl=mix(top,'#FFFFFF',.2);
+  // 뒤에 깔리는 것 — 면사포, 긴 머리, 묶은 머리
+  if(bride&&!back){g.ell(27,38,25,36,VEIL,(x,y)=>y>=6);for(let y=22;y<74;y+=3){g.set(3,y,DRESS_SH);g.set(50,y,DRESS_SH)}}
+  if(!back&&style==='long'){g.ell(27,24,20,18,hair);g.rect(7,26,40,22,hair);g.ell(27,48,20,3.5,hair);for(const x of [12,42])g.rect(x,30,1,18,hd)}
+  if(mcR&&!back)g.ell(46.5,31,3.5,8,hd);
+  if(bride&&!back){g.ell(10,32,3,5,hd);g.ell(44,32,3,5,hd)}
   // 몸
   if(bride){
-    g.rect(7,20,2,5,SKIN);g.rect(17,20,2,5,SKIN);g.rect(9,19,8,5,WHITE);if(F){g.set(12,19,SKIN);g.set(13,19,SKIN)}
-    g.ell(13,30,10.5,8,WHITE,(x,y)=>y>=23&&y<=32);g.swap(31,32,WHITE,DRESS_SH);
-    for(let y=26;y<=32;y++){g.set(8,y,DRESS_SH);g.set(17,y,DRESS_SH)}g.rect(9,23,8,1,DRESS_SH);
-    if(F){g.ell(13,24.5,3.2,2.6,C.leaf);g.set(12,23,C.banana);g.set(14,24,C.ivory);g.set(13,25,C.banana);g.set(11,24,C.ivory);g.set(15,25,C.skyL);g.set(13,23,C.ivory)}
-  }else{const up=o.walk?1:0;
-    g.rect(9,27,3,4-up,bottom);g.rect(8,31-up,4,2,shoe);g.rect(14,27,3,4,bottom);g.rect(14,31,4,2,shoe);
-    g.rect(8,19,10,9,top);g.rect(6,20,2,6,top);g.rect(18,20,2,6,top);g.rect(6,26,2,1,SKIN);g.rect(18,26,2,1,SKIN);
-    g.rect(16,21,2,7,ts);g.rect(8,27,10,1,ts);g.rect(6,24,1,2,ts);
-    if(F&&(role==='groom'||role==='mc')){g.rect(12,19,2,5,role==='mc'?C.ivory:WHITE);for(let y=19;y<=23;y++){g.set(11,y,ts);g.set(14,y,ts)}
-      if(role==='groom'){g.set(12,19,acc);g.set(13,19,acc);g.set(9,21,acc);g.set(9,22,C.leaf)}else{g.rect(10,19,6,1,WHITE);g.rect(12,19,2,7,WHITE);g.set(11,20,WHITE);g.set(14,20,WHITE)}}
+    for(let y=47;y<=73;y++){const hw=Math.round(9+(y-47)*.68);g.rect(27-hw,y,hw*2,1,y>=71?DRESS_SH:WHITE)}
+    for(let y=54;y<=70;y+=2)for(const f of [-11,0,11])g.set(27+Math.round(f*(1+(y-54)/34)),y,DRESS_SH);
+    g.ell(27,46,14.5,5,SKIN,(x,y)=>y<=46);g.rect(19,40,16,5,SKIN);g.set(22,42,SKIN_SH);g.set(32,42,SKIN_SH);   // 드러난 어깨 · 쇄골
+    g.rect(12,45,4,10,SKIN);g.rect(38,45,4,10,SKIN);
+    g.rect(11,45,32,3,WHITE);g.rect(11,48,32,1,DRESS_SH);g.rect(18,48,18,3,WHITE);   // 오프숄더 띠
+    if(!back){g.ell(27,54,7,5.5,C.leaf);g.rect(26,58,2,5,C.leaf2);
+      for(const [x,y,c] of [[23,51,C.pink],[28,50,WHITE],[26,53,C.banana],[31,53,C.pink],[22,55,WHITE],[25,49,C.pink2],[30,56,WHITE],[27,56,C.pink]])g.rect(x,y,2,2,c)}
+  }else{const up=o.walk?2:0;
+    g.rect(19,62,7,9-up,bottom);g.rect(29,62,7,9,bottom);g.rect(24,62,2,9-up,mix(bottom,'#000000',.15));
+    g.rect(17,71-up,9,3,SHOE);g.rect(29,71,9,3,SHOE);g.rect(19,71-up,3,1,'#6A5A5E');g.rect(31,71,3,1,'#6A5A5E');
+    g.ell(27,47,13.5,7,top,(x,y)=>y<=47);g.rect(14,46,26,17,top);g.rect(35,46,5,17,ts);
+    g.rect(10,45,5,15,top);g.rect(15,48,1,11,ts);g.ell(12.5,61,2.8,2.6,SKIN);
+    if(mcR&&!back){g.rect(39,44,5,6,top);g.ell(41.5,44,3,2.6,SKIN)}
+    else{g.rect(39,45,5,15,top);g.rect(39,48,1,11,ts);g.ell(41.5,61,2.8,2.6,SKIN)}
+    if(!back&&(groomR||mcR)){
+      for(let y=40;y<53;y++){const hw=Math.round(5-(y-40)*.4);if(hw>0){g.rect(27-hw,y,hw*2,1,WHITE);g.set(26-hw,y,tl);g.set(27+hw,y,tl)}}
+      if(groomR){g.rect(25,41,4,2,'#141418');g.rect(26,43,3,12,'#1A1A20');g.set(27,55,'#1A1A20');g.set(27,44,'#34343C');   // 검정 넥타이
+        g.set(20,47,WHITE);g.set(19,48,WHITE);g.set(21,48,WHITE);g.set(20,48,C.banana);g.set(20,49,C.leaf)}   // 하얀 부토니에
+      else{g.rect(23,40,8,2,WHITE);g.set(27,56,tl);g.set(27,59,tl)}}
+    if(back)g.rect(20,40,14,2,ts);
   }
-  g.rect(12,18,2,1,SKIN_SH);
+  g.rect(24,37,6,4,SKIN_SH);
   // 머리
-  g.ell(13,11,8.6,7.6,SKIN);
-  if(F){
-    const cut=role==='groom'?(x,y)=>y<=(x>15?8:7):st==='tied'?(x,y)=>{const d=Math.abs(x-12.5);return y<=(d<1?5:d<4?6:d<7?7:8)}:(x,y)=>y<=8;
-    g.ell(13,9,9.6,8,hair,cut);
-    if(st==='bob'||st==='long'){g.rect(4,8,2,7,hair);g.rect(20,8,2,7,hair);[6,7,18,19].forEach(x=>g.set(x,9,hair))}
-    else if(st==='tied'){g.rect(4,8,1,4,hair);g.rect(21,8,1,4,hair);[[5,9],[5,10],[5,11],[5,12],[20,9],[20,10],[20,11],[20,12]].forEach(([x,y])=>g.set(x,y,hair))}
-    else{g.rect(4,8,1,3,hair);g.rect(21,8,1,3,hair);if(role==='groom')[5,6,7].forEach(x=>g.set(x,8,hair))}
-    if(st==='up'){g.ell(13,0,3.8,3,hair);g.set(12,-2,hl);g.set(13,-2,hl);g.rect(4,8,1,4,hair);g.rect(21,8,1,4,hair)}
-    g.ell(13,4.6,6.5,1.6,hl,(x,y)=>g.get(x,y)===hair);
-    g.under(hair,SKIN,SKIN_SH);
-    eye(g,8,10,iris,o.blink);eye(g,15,10,iris,o.blink);
-    g.rect(6,14,2,1,BLUSH);g.rect(18,14,2,1,BLUSH);
-    if(o.talk)g.rect(12,15,2,2,'#B4534A');else{g.set(12,15,MOUTH);g.set(13,15,MOUTH)}
-    if(bride){g.set(11,3,acc);g.set(13,2,acc);g.set(15,3,acc);g.set(12,3,WHITE);g.set(14,3,WHITE)}
-    if(role==='mc'){g.set(4,13,WHITE);g.set(21,13,WHITE);g.rect(19,15,3,3,'#8A8A96');g.set(19,15,'#D5D5DF');g.rect(20,18,1,3,'#55555F');g.rect(19,20,3,2,SKIN);g.rect(18,22,3,4,top)}
+  if(back){
+    if(style!=='long'&&style!=='bob'){g.ell(9,26,2.2,3.2,SKIN);g.ell(45,26,2.2,3.2,SKIN)}
+    g.ell(27,20,19,18,hair);for(const [a,b,r] of [[16,6,4],[25,3,4.5],[35,4,4.5],[41,9,3.5]])g.ell(a,b,r,3,hair);
+    for(let y=6;y<34;y++)onHair(g,hair,27+Math.round((y-6)*.12),y,hd);
+    for(const x0 of [14,20,34,40])for(let y=12;y<34;y+=1)onHair(g,hair,x0+Math.round((y-12)*(x0<27?-.15:.15)),y,hm);
+    shine(g,hair,hl,7);
+    if(style==='long'){g.rect(8,26,38,24,hair);g.ell(27,50,19,3,hair);for(const x of [17,27,37])g.rect(x,32,1,17,hd)}
+    else if(style==='bob'){g.rect(8,24,38,14,hair);g.rect(8,37,38,1,hd)}
+    else if(style==='pony'){g.rect(24,34,6,17,hd);g.ell(27,51,3,2.5,hd);g.rect(24,32,6,2,o.acc||C.banana)}
+    else if(style==='bun'){g.ell(27,4,7,6,hd);g.ell(27,3,5,4,hair);g.rect(21,8,12,2,o.acc||C.banana)}
+    else g.rect(18,37,18,1,hd);
   }else{
-    g.ell(13,10,9.6,9,hair,(x,y)=>y<=16);
-    if(st==='bob')g.ell(13,11,10.5,9.5,hair);
-    if(st==='long'){g.ell(13,11,10.5,9.5,hair);g.ell(13,19,9.5,6.5,hair);g.swap(22,26,hair,hd)}
-    if(st==='pony'){g.rect(12,12,3,11,hd);g.rect(12,13,3,1,acc);g.set(13,23,hd)}
-    if(st==='up'||st==='bun'){g.ell(13,4,4.4,3.8,hd);g.ell(13,4,3.3,2.7,hair);g.set(12,2,hl);g.set(13,2,hl)}
-    else g.ell(13,5,6.5,1.7,hl,(x,y)=>g.get(x,y)===hair);
-    g.swap(st==='bob'?18:15,st==='bob'?20:16,hair,hd);
-    if(bride){g.ell(13,17,11.5,14,VEIL,(x,y)=>y>=8);for(let y=12;y<=28;y+=1){if(y%3)continue;g.set(6,y,DRESS_SH);g.set(19,y,DRESS_SH)}g.swap(29,31,VEIL,DRESS_SH)}
+    g.ell(9.5,27,2.2,3.2,SKIN);g.ell(44.5,27,2.2,3.2,SKIN);
+    g.ell(27,24,16.5,15,SKIN);
+    if(groomR){
+      // 쉼표머리 — 왼쪽 가르마, 앞머리를 오른쪽으로 쓸어 이마를 덮고 끝을 살짝 말아 올림. 옆은 짧게
+      const line=x=>x<11.5||x>42.5?24:x<=19?14:Math.min(21,15+Math.round((x-19)*.29))+((x%4)===1?1:0);
+      g.ell(27,17,19.5,15.5,hair,(x,y)=>y<=line(x));
+      for(const [a,b,r] of [[15,6,4.5],[23,3,4.5],[31,2.5,5],[39,6,4]])g.ell(a,b,r,3.2,hair);
+      for(let y=3;y<=13;y++)g.set(19+Math.round((y-3)*.1),y,hd);
+      for(const x0 of [22,27,32,36])for(let t=0;t<9;t++)onHair(g,hair,x0+t,8+Math.round(t*.95),hm);
+      for(const x0 of [24,30])for(let t=0;t<7;t++)onHair(g,hair,x0+t,11+Math.round(t*.9),hd);
+      g.set(40,21,hair);g.set(41,20,hair);g.set(41,19,hd);g.set(39,22,hd);   // 쉼표 끝
+      for(let y=17;y<=24;y++){g.set(11,y,hd);g.set(43,y,hd)}
+      shine(g,hair,hl,6);
+    }else if(bride){
+      // 가운데 가르마 · 시스루 앞머리 · 얼굴선을 감싸는 옆머리 · 뒤로 낮게 묶음
+      const line=x=>x<11.5||x>42.5?27:11+Math.round(Math.abs(x-26)*.15);
+      g.ell(27,18,19,15.5,hair,(x,y)=>y<=line(x));
+      for(let y=4;y<=11;y++)g.set(26,y,hd);
+      for(let x=16;x<=38;x+=3){if(Math.abs(x-26)<2)continue;const len=2+(x%2)+(Math.abs(x-26)>8?1:0);for(let y=11;y<=11+len;y++)g.set(x+(y>12+len/2?1:0),y,y>11?hm:hair)}
+      for(let y=17;y<=37;y++){const k=Math.round((y-17)*.07);g.set(11+k,y,hair);g.set(43-k,y,hair);if(y<28){g.set(12+k,y,hm);g.set(42-k,y,hm)}}
+      for(const x0 of [17,22,31,36])for(let y=4;y<11;y++)onHair(g,hair,x0+Math.round((y-4)*(x0<26?-.3:.3)),y,hm);
+      shine(g,hair,hl,6);
+      // 티아라
+      const TI='#DDE3EA';for(let x=16;x<=38;x++)g.set(x,6+Math.round(((x-27)/11)**2*3),TI);
+      for(const [x,h] of [[27,5],[22,3],[32,3],[18,2],[36,2]])for(let k=1;k<=h;k++)g.set(x,6-k+Math.round(((x-27)/11)**2*3),TI);
+      g.set(27,1,C.sky);g.set(22,3,WHITE);g.set(32,3,WHITE);g.set(26,2,WHITE);g.set(28,2,WHITE);
+    }else if(mcR){
+      // 가운데 가르마를 타서 뒤로 깔끔하게 넘기고 하나로 묶음. 관자놀이에서 턱선까지 애교머리 한 가닥씩
+      const line=x=>x<11.5||x>42.5?25:Math.min(21,9+Math.round(Math.abs(x-26.5)*.62));
+      g.ell(27,18,19,15.5,hair,(x,y)=>y<=line(x));
+      for(let y=3;y<=9;y++)g.set(27,y,hd);
+      for(const s of [-1,1])for(const [x0,y0] of [[3,5],[7,6],[11,9]])for(let t=0;t<12;t++)onHair(g,hair,27+s*(x0+t),y0+Math.round(t*.55),hm);
+      for(let y=18;y<=35;y++){const k=y>29?1:0;g.set(12-k,y,hair);g.set(42+k,y,hair)}
+      shine(g,hair,hl,6);
+    }else{
+      const line=x=>x<11.5||x>42.5?(style==='long'?40:24):13+Math.round(2.5*Math.abs(Math.sin((x-6)*.42)));
+      g.ell(27,17,19.5,15.5,hair,(x,y)=>y<=line(x));shine(g,hair,hl,6);
+    }
+    g.under(hair,SKIN,SKIN_SH);
+    // 눈썹 · 눈 — 흰 점 둘, 속눈썹은 신부·사회자
+    const brow=mix(hair,SKIN,groomR?.1:.35);
+    if(groomR){g.rect(15,20,6,1,brow);g.rect(16,19,4,1,brow);g.rect(33,20,6,1,brow);g.rect(34,19,4,1,brow)}else{g.rect(15,20,6,1,brow);g.rect(33,20,6,1,brow)}
+    const P={K:EYE,W:WHITE,I:iris},lash=bride||mcR;
+    if(o.blink){g.map(16,25,['.KKK.','K...K'],P);g.map(34,25,['.KKK.','K...K'],P)}
+    else{const E=['.KKK.','KKKKK','KWWKK','KWKKK','KKKWK','.III.'];g.map(16,22,E,P);g.map(34,22,E,P);
+      if(lash){g.set(15,22,EYE);g.set(14,21,EYE);g.set(39,22,EYE);g.set(40,21,EYE)}}
+    g.ell(13.5,31,3.2,1.7,BLUSH);g.ell(40.5,31,3.2,1.7,BLUSH);
+    g.set(27,29,SKIN_SH);g.set(27,30,SKIN_SH);
+    const lip=bride?'#E0707A':mcR?'#D9626C':MOUTH;
+    if(o.talk){g.ell(27,34,2.4,2,'#B4434E');g.rect(26,35,2,1,'#EE9AA0')}
+    else{g.set(25,33,lip);g.rect(26,34,3,1,lip);g.set(29,33,lip)}
+    if(mcR){g.ell(9.5,31.5,1.4,1.4,WHITE);g.ell(44.5,31.5,1.4,1.4,WHITE);
+      g.ell(41,33,3.2,3.2,'#8A8A96');g.set(40,32,'#E0E0EA');g.set(39,33,'#E0E0EA');g.rect(40,36,2,6,'#55555F')}
   }
-  return chibiCache[key]=g.canvas();
+  return miniCache[key]=g.canvas('#3A2A2E',.55);
 }
+
+/* ───────── 축하하러 온 손님 셋 (이스터에그) ─────────
+   제비 — 해마다 같은 둥지로 돌아오고 옛이야기에서 편지를 물어다 주는 새. Everafter 파비콘의 그 새입니다.
+   치즈냥이와 하얀 비숑. 누르면 폴짝 뛰고 작게 웁니다. 소리는 모두 합성음입니다. */
+const NAVY='#24324A',NAVY2='#3A5378',RUST='#C8553D',CHEESE='#F2B66D',CHEESE2='#D9914A',FLUFF='#FFFFFF',FLUFF2='#E6DED0',PAW='#F3C9C4';
+const petCache={};
+function flipCv(cv){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.translate(cv.width,0);x.scale(-1,1);x.drawImage(cv,0,0);return c}
+function petSprite(kind,frame,flip){const key=kind+frame+(flip?'f':'');if(petCache[key])return petCache[key];let g;
+  if(kind==='bird'){g=Grid(20,14);   // 오른쪽을 봄
+    for(let k=0;k<6;k++){g.set(5-k,8-Math.round(k*.6),NAVY);g.set(5-k,9+Math.round(k*.5),NAVY)}
+    g.ell(10,8,5.5,3.2,NAVY);g.ell(10,9.6,4.4,2,WHITE,(x,y)=>y>=9);g.ell(14.5,6,3.4,3,NAVY);g.ell(16,8.4,1.8,1.3,RUST);g.set(18,6,'#3A2E30');g.set(15,5,WHITE);
+    if(frame==='up'){g.rect(8,1,3,6,NAVY2);g.rect(9,0,2,2,NAVY2)}
+    else if(frame==='down'){g.rect(8,9,3,4,NAVY2);g.set(9,13,NAVY2)}
+    else{g.ell(9,7,4.2,1.8,NAVY2);g.set(9,12,'#6B5B4F');g.set(12,12,'#6B5B4F')}}
+  else if(kind==='cat'){
+    if(frame.startsWith('sit')){g=Grid(26,28);const sw=frame==='sit1'?1:0;
+      g.rect(18,24,6,2,CHEESE);g.rect(22+sw,19,2,6,CHEESE);g.set(22+sw,19,CHEESE2);g.set(23+sw,19,CHEESE2);
+      g.ell(13,20,8,7.5,CHEESE);g.ell(13,21.5,4,5,WHITE);g.set(6,18,CHEESE2);g.set(6,21,CHEESE2);g.set(20,18,CHEESE2);g.set(20,21,CHEESE2);
+      g.rect(9,26,3,2,WHITE);g.rect(14,26,3,2,WHITE);
+      for(let k=0;k<5;k++){g.rect(6,k,1+k,1,CHEESE);g.rect(20-k,k,1+k,1,CHEESE)}g.set(7,3,PAW);g.set(19,3,PAW);
+      g.ell(13,10,7.5,6.5,CHEESE);for(const x of [11,13,15])g.rect(x,4,1,3,CHEESE2);
+      if(frame==='sitB'){g.rect(9,10,2,1,EYE);g.rect(16,10,2,1,EYE)}else{g.rect(9,9,2,3,EYE);g.rect(16,9,2,3,EYE);g.set(9,9,WHITE);g.set(16,9,WHITE)}
+      g.set(13,12,'#E98F94');g.set(12,13,'#8A5A4A');g.set(14,13,'#8A5A4A');g.set(8,13,BLUSH);g.set(18,13,BLUSH)}
+    else{g=Grid(30,20);const f=frame==='walk1';   // 왼쪽을 봄
+      g.rect(24,2,2,8,CHEESE);g.rect(25,1,2,2,CHEESE2);
+      for(const [x,o] of [[9,f?0:1],[12,f?1:0],[19,f?1:0],[22,f?0:1]]){g.rect(x,14,2,5-o,CHEESE);g.rect(x,19-o,2,1,WHITE)}
+      g.ell(16,11,9,4.5,CHEESE);for(const x of [14,17,20])g.rect(x,7,1,3,CHEESE2);g.ell(14,13.5,5,1.5,WHITE);
+      g.ell(6,8,5,4.5,CHEESE);for(let k=0;k<3;k++){g.rect(3,2+k,1+k,1,CHEESE);g.rect(8,2+k,1+k,1,CHEESE)}
+      g.rect(3,7,1,2,EYE);g.set(1,9,'#E98F94');g.set(5,10,BLUSH)}}
+  else{   // 비숑
+    if(frame==='back'||frame==='back1'){g=Grid(26,26);const b=frame==='back1'?1:0;
+      g.ell(13,19,7.5,6,FLUFF);g.ell(13,9,8.5,8,FLUFF);g.ell(5,11,3,5,FLUFF2);g.ell(21,11,3,5,FLUFF2);
+      g.ell(13+b,15,2.5,2.5,FLUFF2);g.rect(10,1,2,2,C.sky);g.rect(14,1,2,2,C.sky);g.rect(12,2,2,1,C.ink);
+      g.rect(9,24-b,3,2,FLUFF);g.rect(14,24-(1-b),3,2,FLUFF)}
+    else{g=Grid(26,26);const w=frame==='sit1'?1:0;
+      g.ell(21+w,15,2.6,2.2,FLUFF);
+      g.ell(13,19,7.5,6.5,FLUFF);g.ell(11,20,1.5,1,FLUFF2);g.rect(9,22,3,4,FLUFF);g.rect(14,22,3,4,FLUFF);g.set(10,25,FLUFF2);g.set(15,25,FLUFF2);
+      for(const [a,b] of [[6,4],[20,4],[4,9],[22,9],[13,1]])g.ell(a,b,2.6,2.4,FLUFF);
+      g.ell(13,9,8.5,8,FLUFF);g.ell(5,11,3,5,FLUFF2);g.ell(21,11,3,5,FLUFF2);
+      g.rect(9,8,2,2,EYE);g.rect(15,8,2,2,EYE);g.set(9,8,WHITE);g.set(15,8,WHITE);g.rect(12,11,2,2,EYE);
+      if(w||frame==='run')g.rect(12,13,2,2,'#F08A90');g.set(7,12,BLUSH);g.set(19,12,BLUSH);
+      g.rect(10,0,2,2,C.sky);g.rect(14,0,2,2,C.sky);g.rect(12,1,2,1,C.ink)}}
+  let cv=g.canvas('#3A2A2E',.55);if(flip)cv=flipCv(cv);return petCache[key]=cv}
 
 /* ───────── 사회자 얼굴 (대사 상자, 52×52칸) ───────── */
 function bust(talk,blink){const g=Grid(52,52),hair='#1E1B22',hl=mix(hair,'#FFFFFF',.32),BLK='#26262C',BLK2='#17171B',iris='#3A3038',LIP='#D9626C',PEARL='#FFFFFF';
@@ -306,7 +416,7 @@ const view=document.getElementById('view'),vx=view.getContext('2d');
 const world=document.createElement('canvas'),wx=world.getContext('2d');
 const light=document.createElement('canvas'),lx=light.getContext('2d');
 const bg=document.createElement('canvas');
-let guests=[],seats=[];
+let guests=[],seats=[],BUDS=[],ROWS_N=1;
 const HAIR=['#33262A','#3F2D24','#57392A','#22202A','#7A5236','#8E8F98','#2E2623','#A0683C'];
 const CLOTH=[C.ink,'#8FB3A0','#C9B79C','#5D6B7A','#EBD489','#A98274','#DDD5C2','#6E5A7E','#7C9CB0','#B9C7A5','#33383F'];
 const STYLES=['short','short','short','bob','bob','long','long','pony','bun'];
@@ -360,7 +470,7 @@ function layout(){
   const pc=innerWidth>=900&&innerWidth>innerHeight,dlgH=pc?190:132,aw=innerWidth-(pc?48:0),side=pc&&innerWidth>=1180,ah=innerHeight-dlgH-(pc?48:16)-(side?0:30);
   const raw=Math.min(aw/170,ah/190);S=raw>=2?Math.floor(raw):raw>=1.5?1.5:1;S=Math.min(S,4);
   W=Math.min(Math.floor(aw/S),pc?400:EMBED?320:250);H=Math.min(Math.floor(ah/S),pc?300:350);
-  for(const c of [view,world,light]){c.width=W;c.height=H}
+  for(const c of [view,world]){c.width=W*HR;c.height=H*HR}light.width=W;light.height=H;
   view.style.width=W*S+'px';view.style.height=H*S+'px';
   const ps=pc?3:2,face=document.getElementById('face'),dl=document.getElementById('dlg');
   face.style.width=face.style.height=54*ps+'px';dl.style.width=(EMBED?Math.min(W*S,innerWidth):Math.min(W*S,innerWidth-16,pc?760:999))+'px';dl.style.minHeight=54*ps+26+'px';
@@ -370,27 +480,39 @@ function layout(){
   buildBg();
   // 하객석
   const per=Math.min(8,Math.floor((cx-19)/20)),rows=Math.max(1,Math.floor((H-10-136)/30)+1),r=rng(20261123);
+  ROWS_N=rows;
+  // 아치의 꽃봉오리 — 박수 한 번에 한 송이씩 핌 (위 호에 여덟, 양 기둥에 둘씩)
+  const was=BUDS.map(b=>b.open);BUDS=[...[195,215,235,255,285,305,325,345].map(d=>{const r=d*Math.PI/180;return{x:Math.round(cx+Math.cos(r)*26),y:Math.round(40+Math.sin(r)*26)}}),
+    {x:cx-26,y:56},{x:cx+26,y:56},{x:cx-26,y:70},{x:cx+26,y:70}].map((b,i)=>({...b,open:was[i]||0,pop:0}));
   guests=[];seats=[];
   for(let row=0;row<rows;row++)for(const sg of [-1,1])for(let k=per-1;k>=0;k--){
     const x=cx+sg*(29+k*20),y=136+row*30;seats.push({x,y});
     const empty=r()<.08,hair=HAIR[r()*HAIR.length|0],top=CLOTH[r()*CLOTH.length|0],style=STYLES[r()*STYLES.length|0],acc=r()<.5?C.banana:C.skyL,ph=r()*6.28;
-    if(!empty)guests.push({x,y,ph,hop:0,sp:chibi({view:'b',role:'guest',hair,top,style,acc})});
+    if(!empty)guests.push({x,y,ph,hop:0,sp:mini({view:'b',role:'guest',hair,top,style,acc})});
   }
   seats.sort((a,b)=>a.y-b.y||a.x-b.x);guests.sort((a,b)=>a.y-b.y||a.x-b.x);
   if(camT.z===1){camT.x=W/2;camT.y=H/2}else{camT.x=cam.x=mcx;camT.y=cam.y=76}
 }
+
+/* ───────── 사회자 — PNG 스프라이트 ─────────
+   점을 하나씩 손으로 찍은 그림(assets/taste/mc-idle.png, 46×62, 바깥 테두리 포함).
+   MC_SCALE 은 '스프라이트 점 하나 = 인물 점(ART) 몇 개'. 발끝은 그림의 (23, 59). */
+const MC_SP=new Image();MC_SP.src='../assets/taste/mc-idle.png';
+let MC_SCALE=1.5;   // 실제 화면 비교(1·1.5·2) 결과: 머리 크기가 신랑·신부와 맞고 아치·단상 안에 자연스럽게 들어감
+function drawMC(x){if(!MC_SP.naturalWidth)return;const k=MC_SCALE/ART,bob=mc.talk&&(tick>>3)%2?1/ART:0,snap=v=>Math.round(v*HR)/HR;
+  x.drawImage(MC_SP,snap(mc.x-23*k),snap(mc.y-59*k-bob),MC_SP.naturalWidth*k,MC_SP.naturalHeight*k)}
 
 /* ───────── 무대 위 인물 ───────── */
 const mc={x:36,y:MCY,talk:false};
 const groom={x:100,y:999,dir:'b',walk:false,bow:0,show:false,kind:'groom'};
 const bride={x:100,y:999,dir:'b',walk:false,bow:0,show:false,kind:'bride'};
 const MCO={view:'f',role:'mc',hair:'#1E1B22',top:'#26262C',bottom:'#26262C',style:'tied',iris:'#3A3038'};
-const GRO={role:'groom',hair:'#2A2226',top:'#30353F',style:'short',iris:'#5A4636'};
-const BRO={role:'bride',hair:'#4A3026',top:WHITE,style:'up',iris:'#7A5236'};
-function actorSprite(a,f){return a.kind==='groom'?chibi({...GRO,view:a.dir,walk:a.walk&&f?1:0}):chibi({...BRO,view:a.dir})}
+const GRO={role:'groom',hair:'#1C1A20',top:'#1F2229',style:'short',iris:'#4A3A34'};
+const BRO={role:'bride',hair:'#3A2620',top:WHITE,style:'up',iris:'#6A4434'};
+function actorSprite(a,f){return a.kind==='groom'?mini({...GRO,view:a.dir,walk:a.walk&&f?1:0}):mini({...BRO,view:a.dir})}
 function drawActor(x,sp,fx,fy,bow){const dx=Math.round(fx)-14,dy=Math.round(fy)-38;
-  if(!bow){x.drawImage(sp,dx,dy);return}
-  x.drawImage(sp,0,22,28,17,dx,dy+22,28,17);x.drawImage(sp,0,0,28,22,dx,dy+bow,28,22)}   // 인사: 머리 쪽을 내려 그림
+  if(!bow){x.drawImage(sp,dx,dy,28,39);return}
+  x.drawImage(sp,0,22*ART,28*ART,17*ART,dx,dy+22,28,17);x.drawImage(sp,0,0,28*ART,22*ART,dx,dy+bow,28,22)}   // 인사: 머리 쪽을 내려 그림
 
 /* 시작 전에는 불을 낮추고 사회자에게만 조명 — 홀 전체가 보이는 대기 장면 */
 const cam={x:100,y:150,z:1},camT={...cam};
@@ -400,6 +522,10 @@ let still=[];   // 기념사진 장면의 멈춘 꽃가루
 let clock=0,paused=false,lastT=0;const waiters=[];
 const wait=ms=>new Promise(r=>waiters.push({t:clock+ms,r}));
 const later=(ms,fn)=>wait(ms).then(fn);
+/* 종이 팝업 시계 — popT 가 음수면 인트로가 없는 것(모두 제자리) */
+let popT=-1;
+const pop=(delay,dur)=>{if(popT<0)return 1;const p=(clock-popT-delay)/dur;return p<=0?0:p>=1?1:p};
+const back=p=>{const c=1.7;return 1+(c+1)*(p-1)**3+c*(p-1)**2};
 const maskCache={};
 function mask(r){if(maskCache[r])return maskCache[r];const n=r+4,cv=document.createElement('canvas');cv.width=cv.height=n*2+1;const x=cv.getContext('2d');x.fillStyle='#000';
   for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const d=Math.hypot(i,j);if(d<=r||(d<=r+2&&(i+j)&1)||(d<=r+4&&!(i&1)&&!(j&1)))x.fillRect(i+n,j+n,1,1)}
@@ -410,19 +536,31 @@ function frame(now){
   clock+=lastT?Math.min(100,now-lastT):16;lastT=now;
   for(let i=waiters.length-1;i>=0;i--)if(waiters[i].t<=clock)waiters.splice(i,1)[0].r();
   tick++;
+  wx.setTransform(HR,0,0,HR,0,0);wx.imageSmoothingEnabled=false;   // 배경 점 단위로 그리고, 인물만 반 점 단위
   cam.x+=(camT.x-cam.x)*.035;cam.y+=(camT.y-cam.y)*.035;cam.z+=(camT.z-cam.z)*.035;dim+=(dimT-dim)*.04;
-  wx.drawImage(bg,0,0);
-  // 하객과 의자 — 뒷줄부터. 박수 칠 때 들썩
-  let gi=0;for(const s of seats){const g=guests[gi];
-    if(g&&g.x===s.x&&g.y===s.y){gi++;const hop=g.hop>0&&Math.sin(tick*.45+g.ph)>0?1:0;wx.drawImage(g.sp,0,0,28,30,g.x-14,g.y-38-hop,28,30)}
-    wx.drawImage(chair,s.x-11,s.y-13)}
+  // 종이 팝업 — 예식장이 한 장, 사람들이 한 장, 하객석이 뒷줄부터 한 줄씩 톡톡 솟아오릅니다
+  const pb=pop(0,520),bgy=Math.round((1-back(pb))*H);
+  if(pb<1){wx.fillStyle='#0F2A33';wx.fillRect(0,0,W,H)}
+  if(pb>0){wx.drawImage(bg,0,bgy);
+    for(const b of BUDS){const y=b.y+bgy;
+      if(b.open){if(b.pop>0){b.pop--;wx.fillStyle=C.ivory;for(const [dx,dy] of [[-3,0],[3,0],[0,-3],[0,3]])wx.fillRect(b.x+dx,y+dy,1,1)}
+        wx.fillStyle=WHITE;wx.fillRect(b.x,y-1,1,1);wx.fillRect(b.x-1,y,1,1);wx.fillRect(b.x+1,y,1,1);wx.fillRect(b.x,y+1,1,1);wx.fillStyle=C.banana;wx.fillRect(b.x,y,1,1)}
+      else{wx.fillStyle=C.leaf2;wx.fillRect(b.x-1,y,2,2);wx.fillStyle=C.banana;wx.fillRect(b.x,y-1,1,1)}}}
   // 사회자 + 단상
-  const blink=tick%230<7;
-  drawActor(wx,chibi({...MCO,talk:mc.talk&&(tick>>3)%2?1:0,blink:blink?1:0}),mc.x,mc.y,0);podium(wx);
+  const blink=tick%230<7,pa=pop(300,440),ay=Math.round((1-back(pa))*70);
+  if(pa>0){wx.save();wx.translate(0,ay);
+  drawMC(wx);podium(wx);
   // 신랑 신부 (아래에 있는 사람이 앞)
   for(const a of [groom,bride].filter(a=>a.show).sort((p,q)=>p.y-q.y)){
     const f=a.walk?(tick>>3)%2:0;wx.fillStyle='rgba(40,60,70,.22)';wx.fillRect(Math.round(a.x)-8,Math.round(a.y)-2,16,3);wx.fillRect(Math.round(a.x)-6,Math.round(a.y)+1,12,1);
     drawActor(wx,actorSprite(a,f),a.x,a.y-(a.walk&&f?1:0),a.bow)}
+  wx.restore()}
+  drawPets();
+  // 하객과 의자 — 무대(사회자·두 사람·손님 셋)보다 앞자리라 맨 나중에. 뒷줄부터. 박수 칠 때 들썩, 크게 칠 때는 펄쩍
+  let gi=0;for(const s of seats){const g=guests[gi],row=Math.round((s.y-136)/30),pr=pop(470+row*120,440);
+    if(pr<=0){if(g&&g.x===s.x&&g.y===s.y)gi++;continue}const oy=Math.round((1-back(pr))*(H-s.y+44));
+    if(g&&g.x===s.x&&g.y===s.y){gi++;const hop=(g.hop>0&&Math.sin(tick*.45+g.ph)>0?1:0)+(g.big>0?Math.ceil(g.big/3):0);if(g.big>0)g.big--;wx.drawImage(g.sp,0,0,28*ART,30*ART,g.x-14,g.y-38-hop+oy,28,30)}
+    wx.drawImage(chair,s.x-11,s.y-13+oy)}
   // 하트·꽃가루
   parts=parts.filter(p=>p.life>0);
   for(const p of parts){p.life--;p.x+=p.vx;p.y+=p.vy;
@@ -437,7 +575,8 @@ function frame(now){
     wx.drawImage(light,0,0)}
   // 카메라
   const sw=W/cam.z,sh=H/cam.z,sx=Math.max(0,Math.min(W-sw,cam.x-sw/2)),sy=Math.max(0,Math.min(H-sh,cam.y-sh/2));
-  vx.imageSmoothingEnabled=false;vx.drawImage(world,sx,sy,sw,sh,0,0,W,H);
+  camSrc={sx,sy,sw,sh};vx.imageSmoothingEnabled=false;vx.drawImage(world,sx*HR,sy*HR,sw*HR,sh*HR,0,0,W*HR,H*HR);
+  if(gate&&!gate.done&&gate.t0>=0)gBar.style.width=Math.max(0,1-(clock-gate.t0)/GATE_MS)*100+'%';
 }
 setInterval(()=>{lights=[];const up=a=>a.show&&a.y<STAGE+6;
   for(const a of [groom,bride])if(a.show&&!up(a))lights.push({x:a.x,y:a.y-16,r:20});
@@ -448,6 +587,56 @@ function hearts(n){for(let i=0;i<n;i++){const g=guests[Math.random()*guests.leng
   later(Math.random()*2600,()=>parts.push({kind:'heart',sp:heartSp[Math.random()*3|0],x:g.x-4,y:g.y-44,vx:(Math.random()-.5)*.15,vy:-.4,life:55}))}}
 function clapGuests(ms){for(const g of guests)g.hop=1;later(ms,()=>{for(const g of guests)g.hop=0})}
 function confetti(n){const cs=[C.banana,C.sky,C.ivory,C.skyL];for(let i=0;i<n;i++)later(Math.random()*3500,()=>parts.push({kind:'c',c:cs[i%4],x:Math.random()*W,y:-4,vx:0,vy:.2+Math.random()*.3,w:1+(Math.random()*2|0),ph:Math.random()*100,life:520}))}
+
+/* ───────── 손님 셋의 움직임 ─────────
+   자리는 cx(가운데)에서 얼마나 떨어졌는지(ox)로 적어 둡니다 — 화면이 바뀌어도 같은 자리.
+   움직임도 clock 을 봅니다: 화면이 가려지면 같이 멈춥니다. */
+const PET_HOME={bird:{ox:21,y:20},cat:{ox:57,y:102},dog:{ox:-24,y:104}};   // 제비는 아치 오른쪽 어깨(꼭대기는 이름 배너 자리)
+const pets={bird:{kind:'bird'},cat:{kind:'cat'},dog:{kind:'dog'}};
+function petReset(){for(const p of Object.values(pets))Object.assign(p,{show:false,mode:'idle',jump:0,face:1,...PET_HOME[p.kind]})}
+petReset();
+function petHome(k){const p=pets[k];Object.assign(p,{show:true,mode:'idle',jump:0,face:k==='cat'?-1:1,...PET_HOME[k]})}
+/* (ox,y) 까지 ms 동안. arc 는 날아갈 때 위로 부푸는 높이 */
+function petGo(p,ox,y,ms,arc=0){p.from={ox:p.ox,y:p.y};p.to={ox,y};p.t0=clock;p.dur=ms;p.arc=arc;p.mode='move';if(ox!==p.ox)p.face=ox>p.ox?1:-1;return wait(ms)}
+function petStep(p){if(p.mode!=='move')return;const q=Math.min(1,(clock-p.t0)/p.dur);
+  p.ox=p.from.ox+(p.to.ox-p.from.ox)*q;p.y=p.from.y+(p.to.y-p.from.y)*q-p.arc*Math.sin(q*Math.PI);if(q>=1){p.y=p.to.y;p.mode='idle'}}
+function petFrame(p){const k=p.kind,mv=p.mode==='move';
+  if(k==='bird')return mv?((tick>>2)%2?'up':'down'):'perch';
+  if(k==='cat')return mv?((tick>>3)%2?'walk0':'walk1'):(tick%260<8?'sitB':(tick>>5)%2?'sit1':'sit0');
+  return mv?(p.to.y<p.from.y-1?((tick>>2)%2?'back1':'back'):'run'):((tick>>2)%2?'sit1':'sit0')}
+function drawPets(){for(const p of Object.values(pets)){if(!p.show)continue;petStep(p);
+  const fr=petFrame(p),flip=p.kind==='bird'?p.face<0:p.kind==='cat'?(fr.startsWith('walk')&&p.face>0):false,sp=petSprite(p.kind,fr,flip);
+  const w=sp.width/ART,h=sp.height/ART,j=p.jump>0?Math.sin(p.jump/12*Math.PI)*5:0,bob=p.kind==='dog'&&p.mode==='move'&&(tick>>2)%2?1:0;if(p.jump>0)p.jump--;
+  const peck=p.kind==='bird'&&p.mode==='idle'&&tick%200<10?1:0;
+  const x=Math.round((cx+p.ox-w/2)*HR)/HR,y=Math.round((p.y-h-j-bob+peck)*HR)/HR;
+  if(p.kind!=='bird'||p.mode==='idle'){wx.fillStyle='rgba(40,60,70,.18)';wx.fillRect(Math.round(cx+p.ox-w*.35),Math.round(p.y)-1,Math.round(w*.7),2)}
+  wx.drawImage(sp,x,y,w,h)}}
+/* 소리 — 짧게, 작게. 녹음이 아니라 합성음입니다 */
+function petSound(k){if(!AC||!bus)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=k==='bird'?9000:2400;
+  o.connect(f).connect(g).connect(bus);g.gain.setValueAtTime(.0001,t);
+  if(k==='bird'){o.type='sine';for(let i=0;i<2;i++){const s=t+i*.11;o.frequency.setValueAtTime(3000,s);o.frequency.exponentialRampToValueAtTime(4600,s+.06);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.05,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+.08)}o.start(t);o.stop(t+.25)}
+  else if(k==='cat'){o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(760,t+.18);o.frequency.linearRampToValueAtTime(470,t+.5);
+    const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=1.2;o.disconnect();o.connect(bp).connect(f);
+    g.gain.exponentialRampToValueAtTime(.06,t+.05);g.gain.setValueAtTime(.06,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.start(t);o.stop(t+.6)}
+  else{o.type='square';for(let i=0;i<2;i++){const s=t+i*.16;o.frequency.setValueAtTime(820,s);o.frequency.exponentialRampToValueAtTime(480,s+.09);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.045,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+.1)}o.start(t);o.stop(t+.35)}}
+function petPoke(p){p.jump=12;petSound(p.kind);parts.push({kind:'heart',sp:heartSp[Math.random()*3|0],x:cx+p.ox-3,y:p.y-18,vx:(Math.random()-.5)*.2,vy:-.45,life:50})}
+/* 화면을 누른 자리 → 예식장 좌표. 카메라가 당겨져 있어도 맞게 */
+let camSrc={sx:0,sy:0,sw:200,sh:300};
+function petAt(e){const r=view.getBoundingClientRect(),bx=camSrc.sx+(e.clientX-r.left)/r.width*camSrc.sw,by=camSrc.sy+(e.clientY-r.top)/r.height*camSrc.sh;
+  for(const p of Object.values(pets)){if(!p.show)continue;const half=p.kind==='bird'?8:10,tall=p.kind==='bird'?12:17;
+    if(Math.abs(bx-(cx+p.ox))<=half&&by<=p.y+3&&by>=p.y-tall)return p}return null}
+/* 들어오는 길 — 장면마다 한 번씩 부릅니다. me 는 '다시 보기'로 끊겼는지 확인용 */
+const petIn={
+  bird(me){const p=pets.bird;Object.assign(p,{show:true,ox:-cx-14,y:-8,face:1});petGo(p,PET_HOME.bird.ox,PET_HOME.bird.y,2600,16).then(()=>{if(me===run)petSound('bird')})},
+  cat(me){const p=pets.cat;Object.assign(p,{show:true,ox:W-cx+16,y:PET_HOME.cat.y,face:-1});petGo(p,PET_HOME.cat.ox,PET_HOME.cat.y,3600).then(()=>{if(me===run){p.face=-1;petSound('cat')}})},
+  dog(me){const p=pets.dog;Object.assign(p,{show:true,ox:0,y:H+16,face:1});
+    petGo(p,0,PET_HOME.dog.y+14,1700).then(()=>me===run&&petGo(p,PET_HOME.dog.ox,PET_HOME.dog.y,700)).then(()=>{if(me===run)petSound('dog')})},
+  // 행진: 비숑은 두 사람을 따라 나가고, 제비는 머리 위를 한 바퀴
+  march(me){const d=pets.dog,b=pets.bird;
+    later(1400,()=>{if(me!==run||!d.show)return;petGo(d,-4,STAGE+8,600).then(()=>me===run&&petGo(d,-4,H+24,10400))});
+    later(600,()=>{if(me!==run||!b.show)return;petGo(b,-34,58,1600,8).then(()=>me===run&&petGo(b,30,46,1600,10)).then(()=>me===run&&petGo(b,PET_HOME.bird.ox,PET_HOME.bird.y,1400,6))})}
+};
+
 
 /* ───────── 소리 ─────────
    모두 이 자리에서 합성. 사회자 목소리만 녹음 파일. */
@@ -492,9 +681,18 @@ async function murmur(){const sr=AC.sampleRate,dur=9,OC=window.OfflineAudioConte
 function ambTo(v,s){if(!amb)return;const t=AC.currentTime;amb.gain.cancelScheduledValues(t);amb.gain.setValueAtTime(amb.gain.value,t);amb.gain.linearRampToValueAtTime(v,t+s)}
 /* 박수 — 손뼉 한 번은 '짧은 터짐 셋 + 꼬리'. 스무 사람이 저마다의 빠르기로 칩니다. */
 let clapBuf;
-function claps(sec,peak=1){if(!AC)return;const sr=AC.sampleRate;
-  if(!clapBuf){clapBuf=AC.createBuffer(1,sr*.16,sr);const d=clapBuf.getChannelData(0);
-    for(let i=0;i<d.length;i++){const t=i/sr;let e=0;for(const o of [0,.009,.019])if(t>=o)e+=Math.exp(-(t-o)/.0035)*.7;if(t>=.019)e+=Math.exp(-(t-.019)/.045)*.55;d[i]=(Math.random()*2-1)*e}}
+function clapB(){if(!clapBuf){const sr=AC.sampleRate;clapBuf=AC.createBuffer(1,sr*.16,sr);const d=clapBuf.getChannelData(0);
+  for(let i=0;i<d.length;i++){const t=i/sr;let e=0;for(const o of [0,.009,.019])if(t>=o)e+=Math.exp(-(t-o)/.0035)*.7;if(t>=.019)e+=Math.exp(-(t-.019)/.045)*.55;d[i]=(Math.random()*2-1)*e}}return clapBuf}
+function oneClap(at,f,pan,vol){const s=AC.createBufferSource();s.buffer=clapB();s.playbackRate.value=.9+Math.random()*.2;const flt=AC.createBiquadFilter();flt.type='bandpass';flt.frequency.value=f;flt.Q.value=1.4;
+  const g=AC.createGain();g.gain.value=vol;let o=g;if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=pan;g.connect(pn);o=pn}s.connect(flt).connect(g);o.connect(bus);s.start(at)}
+/* 내 박수 — 가운데에서 또렷하게, 그리고 둘레의 하객 몇 사람이 따라 칩니다 */
+function myClap(){if(!AC)return;const t=AC.currentTime;oneClap(t,1500,0,.5);for(let i=0;i<3;i++)oneClap(t+.07+Math.random()*.4,1000+Math.random()*1300,Math.random()*2-1,.09+Math.random()*.07)}
+/* 종이가 올라올 때의 '톡' */
+function blip(f){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.06);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(bus);o.start(t);o.stop(t+.16)}
+function chime(fs){if(!AC)return;fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g).connect(bus);o.start(t);o.stop(t+1.7)})}
+function claps(sec,peak=1){if(!AC)return;clapB();
   const t0=AC.currentTime+.05;
   for(let p=0;p<22;p++){const rate=2.7+Math.random()*1.7,f=1000+Math.random()*1300,pan=Math.random()*2-1,vol=.1+Math.random()*.12,start=Math.random()*.8,stop=sec-Math.random()*sec*.25;
     const flt=AC.createBiquadFilter();flt.type='bandpass';flt.frequency.value=f;flt.Q.value=1.6;const g=AC.createGain();g.gain.value=vol*peak;
@@ -545,7 +743,7 @@ function playClip(buf){return new Promise(res=>{const s=AC.createBufferSource();
 const dlg=document.getElementById('dlg'),lineEl=document.getElementById('line'),fx=document.getElementById('face').getContext('2d');
 const FACE={idle:bust(0,0),talk:bust(1,0),blink:bust(0,1)};
 let typing=null,talking=false;
-function drawFace(k){fx.clearRect(0,0,54,54);fx.drawImage(FACE[k],0,0)}
+function drawFace(k){fx.clearRect(0,0,54,54);if(MC_SP.naturalWidth)fx.drawImage(MC_SP,0,0,46,50,4,k==='talk'?3:4,46,50);else fx.drawImage(FACE[k],0,0)}   // 대사 상자 얼굴도 같은 스프라이트에서
 setInterval(()=>drawFace(talking?((Date.now()>>7)%2?'talk':'idle'):(Date.now()%3800<140?'blink':'idle')),70);
 function type(text){return new Promise(res=>{let i=0;lineEl.textContent='';
   typing={done(){i=text.length;lineEl.textContent=text}};
@@ -569,21 +767,24 @@ function move(a,tx,ty,ms){a.walk=true;return new Promise(res=>{const t0=clock,x0
 /* ───────── 예식 순서 ───────── */
 let run=0;
 const stepsEl=document.getElementById('steps');
-STEPS.forEach(([id,label],i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>ceremony(i));const li=document.createElement('li');li.appendChild(b);stepsEl.appendChild(li)});
+STEPS.forEach(([id,label],i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(i)b.disabled=true;else b.addEventListener('click',()=>ceremony());   // 박수 관문을 건너뛸 수 없게, 처음으로만
+  const li=document.createElement('li');li.appendChild(b);stepsEl.appendChild(li)});
 function mark(i){[...stepsEl.children].forEach((li,k)=>{li.className=k<i?'done':k===i?'now':''})}
-function cut(){run++;if(voiceSrc){try{voiceSrc.onended=null;voiceSrc.stop()}catch(e){}voiceSrc=null}if(bus){try{bus.disconnect()}catch(e){}}if(AC){bus=AC.createGain();bus.connect(master)}typing=null;mc.talk=talking=false;for(const g of guests)g.hop=0}
-function finish(){live=false;if(hush)hush.pause();mark(STEPS.length);document.getElementById('skip').hidden=true;
+function cut(){run++;if(voiceSrc){try{voiceSrc.onended=null;voiceSrc.stop()}catch(e){}voiceSrc=null}if(bus){try{bus.disconnect()}catch(e){}}if(AC){bus=AC.createGain();bus.connect(master)}typing=null;mc.talk=talking=false;for(const g of guests)g.hop=0;endGate()}
+function finish(){live=false;const n=document.getElementById('clapNote');
+  if(gate){n.hidden=false;n.textContent=gateOk?`보내 주신 박수 ${gate.n}번, 단상까지 잘 들렸습니다.`:`박수 ${gate.n}번 — 6초 안에 ${GATE_N}번이면 행진까지 보실 수 있어요.`}else n.hidden=true;if(hush)hush.pause();mark(STEPS.length);document.getElementById('skip').hidden=true;
   pose();const me=run;later(200,async()=>{if(me!==run)return;await makePhoto();if(me===run)document.getElementById('end').classList.add('on')})}
 /* 기념사진 — 두 사람이 단상에 나란히 서고 불이 다 켜진 장면을 한 장으로.
    아이보리 종이 위에 예식장, 그 아래 두 분의 이름과 날짜. 이름은 이 기기 안에서만 그려지고 어디에도 보내지 않습니다. */
 function pose(){for(const [a,dx] of [[groom,-11],[bride,11]]){a.show=true;a.walk=false;a.bow=0;a.x=cx+dx;a.y=CY;a.dir='f'}
   Object.assign(camT,{x:W/2,y:H/2,z:1});Object.assign(cam,camT);dim=dimT=0;parts=[];
+  petHome('bird');petHome('cat');if(gateOk)petHome('dog');   // 기념사진에는 와 준 손님도 함께
   const cs=[C.banana,C.sky,C.ivory,C.skyL];still=[];for(let i=0;i<W*.45;i++)still.push({x:Math.random()*W|0,y:Math.random()*H*.82|0,c:cs[i%4],w:1+(Math.random()*2|0)})}
 let photoFile=null,photoURL=null;
 async function makePhoto(){
   try{await Promise.all([document.fonts.load('300 64px "Noto Serif KR"',G+B+' ·'),document.fonts.load('800 30px Poppins','EVERAFTER'),document.fonts.load('300 23px "Noto Sans KR"','사회자 시뮬레이션에서 0123456789.')])}catch(e){}
-  const sc=Math.max(2,Math.floor(1000/W)),hw=W*sc,hh=H*sc,pad=44,c=document.createElement('canvas');c.width=hw+pad*2;c.height=pad+hh+240;const x=c.getContext('2d');
-  x.fillStyle='#FFFDF5';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=false;x.drawImage(world,0,0,W,H,pad,pad,hw,hh);
+  const sc=Math.max(HR,Math.floor(1000/W/HR)*HR),hw=W*sc,hh=H*sc,pad=44,c=document.createElement('canvas');c.width=hw+pad*2;c.height=pad+hh+240;const x=c.getContext('2d');
+  x.fillStyle='#FFFDF5';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=false;x.drawImage(world,0,0,world.width,world.height,pad,pad,hw,hh);
   x.strokeStyle='#0F2A33';x.lineWidth=2;x.strokeRect(pad-1,pad-1,hw+2,hh+2);
   const y0=pad+hh,names=`${G} · ${B}`;x.textBaseline='alphabetic';x.fillStyle='#0F2A33';
   let fs=64;x.font=`300 ${fs}px "Noto Serif KR"`;while(x.measureText(names).width>hw&&fs>28){fs-=2;x.font=`300 ${fs}px "Noto Serif KR"`}
@@ -598,28 +799,48 @@ async function makePhoto(){
 async function savePhoto(){if(!photoFile)return;
   if(navigator.canShare&&navigator.canShare({files:[photoFile]})){try{await navigator.share({files:[photoFile],title:'사회자 시뮬레이션'});return}catch(e){if(e&&e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=photoURL;a.download='everafter-simulation.png';document.body.appendChild(a);a.click();a.remove()}
-/* i 단계가 시작되는 순간의 무대를 차려 놓습니다 */
-function prep(i){parts=[];still=[];const bn=document.getElementById('banner');
-  if(i<=1){Object.assign(camT,{x:mcx,y:76,z:2.2});dimT=0;bn.classList.remove('on')}          // 대기 장면에서 사회자에게로 천천히 다가감
-  else{Object.assign(cam,{x:W/2,y:H/2,z:1});Object.assign(camT,cam);dim=dimT=.3;bn.classList.add('on')}
-  const put=(a,on,dx)=>{a.walk=false;a.bow=0;a.show=on;a.x=cx+(on?dx:0);a.y=on?CY:H+24;a.dir=on?'f':'b'};
-  put(groom,i>=3,-11);put(bride,i>=4,11)}
+/* 처음 무대: 두 사람은 이미 단상 위, 불은 다 켜진 채로 종이가 올라옵니다 */
+function prep(){parts=[];still=[];gate=null;gateOk=false;document.getElementById('banner').classList.remove('on');
+  Object.assign(cam,{x:W/2,y:H/2,z:1});Object.assign(camT,cam);dim=dimT=0;
+  for(const [a,dx] of [[groom,-11],[bride,11]]){a.walk=false;a.bow=0;a.show=true;a.x=cx+dx;a.y=CY;a.dir='f'}
+  for(const b of BUDS){b.open=0;b.pop=0}petReset()}
+/* ───────── 박수 관문 ───────── */
+let gate=null,gateOk=false;
+const gateEl=document.getElementById('gate'),gBar=document.getElementById('gBar'),gN=document.getElementById('gN'),gS=document.getElementById('gS'),frameEl=document.getElementById('frame');
+function endGate(){if(gate)gate.done=true;gateEl.hidden=true;frameEl.classList.remove('tap')}
+function gateTap(){if(!gate||gate.done)return;if(gate.t0<0){gate.t0=clock;gS.textContent='계속! 계속!'}gate.n++;myClap();
+  const b=BUDS[gate.n-1];if(b){b.open=1;b.pop=14}
+  for(let i=0;i<2;i++){const g=guests[Math.random()*guests.length|0];if(g)parts.push({kind:'heart',sp:heartSp[Math.random()*3|0],x:g.x-4,y:g.y-44,vx:(Math.random()-.5)*.2,vy:-.45,life:55})}
+  for(let i=0;i<6;i++){const g=guests[Math.random()*guests.length|0];if(g)g.big=9}
+  for(const p of Object.values(pets))if(p.show&&p.mode==='idle'&&Math.random()<.3)p.jump=10;
+  gN.textContent=`👏 ${Math.min(gate.n,GATE_N)} / ${GATE_N}`;if(gate.n>=GATE_N)gate.end(true)}
+frameEl.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const p=petAt(e);if(p)petPoke(p);   // 와 준 손님을 누르면 폴짝
+  if(!gate||gate.done)return;e.preventDefault();gateTap()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&gate&&!gate.done){e.preventDefault();gateTap()}});
 const SCENE={
-  async wait(st){await st(wait(1700));await st(say('wait'))},
-  async open(st){ambLvl=.17;ambTo(ambLvl,2);dimT=.3;Object.assign(camT,{x:W/2,y:H/2,z:1});await st(wait(2600));document.getElementById('banner').classList.add('on');await st(say('open'))},
-  async groom(st){await st(say('groom'));groom.show=true;MUSIC.groom();claps(7);clapGuests(7000);hearts(14);
-    await st(move(groom,0,CY,7000));await st(move(groom,-11,CY,400));groom.dir='f';await st(wait(500))},
-  async bride(st){await st(say('bride'));bride.show=true;MUSIC.bride();hearts(10);
-    await st(move(bride,0,CY,11000));await st(move(bride,11,CY,400));bride.dir='f';claps(3,.7);clapGuests(3000);await st(wait(1600))},
-  async march(st){await st(say('march'));dimT=.08;MUSIC.march();confetti(Math.round(W*1.1));claps(12);clapGuests(12000);hearts(30);ambLvl=.32;ambTo(ambLvl,2);
+  async open(st){
+    popT=clock;const rowsAt=r=>470+r*120;[0,300,...Array.from({length:ROWS_N},(_,r)=>rowsAt(r))].forEach((d,i)=>later(d+60,()=>blip(440+i*55)));
+    await st(wait(rowsAt(ROWS_N)+500));popT=-1;
+    document.getElementById('banner').classList.add('on');petIn.bird(run);ambLvl=.17;ambTo(ambLvl,2);dimT=.3;await st(wait(900));await st(say('open'))},
+  async clap(st){const who=document.getElementById('who');who.textContent='안내 · 박수를 보내 주세요';
+    gate={n:0,t0:-1,done:false};petIn.cat(run);gN.textContent=`👏 0 / ${GATE_N}`;gS.textContent='화면을 톡톡 두드려 주세요';gBar.style.width='100%';gateEl.hidden=false;frameEl.classList.add('tap');
+    claps(9,.45);clapGuests(9000);hearts(8);type('두 분께 축하의 박수를! 화면을 톡톡 두드려 주세요.');
+    const g0=clock;
+    gateOk=await st(new Promise(res=>{gate.end=v=>{if(gate.done)return;gate.done=true;res(v)};
+      const chk=()=>{if(!gate||gate.done)return;if((gate.t0<0&&clock-g0>9000)||(gate.t0>=0&&clock-gate.t0>GATE_MS))gate.end(false);else later(100,chk)};chk()}));
+    gateEl.hidden=true;frameEl.classList.remove('tap');
+    if(gateOk){chime([1319,1568,2093]);petIn.dog(run);for(const b of BUDS){b.open=1;b.pop=20}claps(3,1);hearts(16);await st(type('와, 아치의 꽃이 다 피었어요!'));await st(wait(1200))}
+    else{await st(type('박수가 조금 모자랐어요. 다시 보기로 한 번 더 해 보세요!'));await st(wait(1600))}
+    who.textContent='사회자 · EVERAFTER'},
+  async march(st){await st(say('march'));petIn.march(run);dimT=.08;MUSIC.march();confetti(Math.round(W*1.1));claps(12);clapGuests(12000);hearts(30);ambLvl=.32;ambTo(ambLvl,2);
     await st(Promise.all([move(groom,-11,H+30,12000),move(bride,11,H+30,12000)]));await st(wait(1200))}
 };
-async function ceremony(from=0){cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
-  prep(from);document.getElementById('end').classList.remove('on');document.getElementById('skip').hidden=false;
+async function ceremony(){const from=0;cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
+  prep();document.getElementById('end').classList.remove('on');document.getElementById('skip').hidden=false;
   dlg.classList.add('on');lineEl.textContent='';ambLvl=from>1?.17:.6;ambTo(ambLvl,1);
   try{
     if(from)await st(wait(500));
-    for(let i=from;i<STEPS.length;i++){mark(i);await SCENE[STEPS[i][0]](st)}
+    for(let i=0;i<STEPS.length;i++){if(STEPS[i][0]==='march'&&!gateOk)break;mark(i);await SCENE[STEPS[i][0]](st)}
     finish();
   }catch(e){if(e!==0)throw e}
 }
@@ -656,13 +877,13 @@ async function enter(quiet){
   unlockIOS();if(!AC)audioStart();else AC.resume();setMute(quiet);
   snd.classList.remove('on');document.getElementById('intro').classList.add('out');
   dlg.classList.add('on');lineEl.textContent='잠시만 기다려 주세요…';     // 느린 통신에서 녹음을 받는 동안
-  await Promise.all([...STEPS.map(s=>s[0]).filter(k=>!(k in clips)).map(loadClip),loadName('g',G),loadName('b',B)]);
+  await Promise.all([...['open','march'].filter(k=>!(k in clips)).map(loadClip),loadName('g',G),loadName('b',B)]);
   layout();ceremony();
 }
 document.getElementById('sndOn').addEventListener('click',()=>enter(false));
 document.getElementById('sndOff').addEventListener('click',()=>enter(true));
 document.getElementById('again').addEventListener('click',()=>ceremony());
-document.getElementById('skip').addEventListener('click',()=>{cut();ambLvl=.17;ambTo(ambLvl,1);for(const a of [groom,bride])a.show=false;finish()});
+document.getElementById('skip').addEventListener('click',()=>{cut();popT=-1;ambLvl=.17;ambTo(ambLvl,1);finish()});
 document.getElementById('save').addEventListener('click',savePhoto);
 document.getElementById('mute').addEventListener('click',()=>setMute(!muted));
 requestAnimationFrame(frame);

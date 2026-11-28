@@ -78,10 +78,11 @@ That churn also ages this file faster than you'd expect — four of the behaviou
 
 ## 사회자 시뮬레이션 (`taste/`)
 
-Voice 구간의 개식사 재생기 아래, 이름을 넣으면 픽셀 예식장에서 사회자의 실제 목소리로 1분짜리 예식(착석 안내 → 개식 선언 → 신랑 입장 → 신부 입장 → 행진)이 열리는 자리입니다. 화면에 보이는 이름은 "사회자 시뮬레이션"이고, 폴더·id 에 남은 `taste` 는 처음 이름("결혼식 맛보기")의 흔적입니다.
+Voice 구간의 개식사 재생기 아래, 이름을 넣으면 픽셀 예식장에서 사회자의 실제 목소리로 짧은 예식(개식 선언 → 축하 박수 → 행진)이 열리는 자리입니다. 박수 단계는 관문입니다 — 화면을 두드려 6초 안에 12번(`GATE_N`·`GATE_MS`)을 채우면 아치의 꽃이 다 피고 행진까지, 모자라면 행진 없이 기념사진으로 끝납니다. 화면에 보이는 이름은 "사회자 시뮬레이션"이고, 폴더·id 에 남은 `taste` 는 처음 이름("결혼식 맛보기")의 흔적입니다.
 
 - **한 파일, 두 쓰임.** `taste/index.html` 은 혼자서도 열리는 페이지(공유 링크용, 자체 들어가는 화면 있음)이면서, 홈페이지에서는 `<iframe src="taste/?embed=1">` 로 품깁니다. `?embed` 가 붙으면 들어가는 화면과 워터마크를 감춥니다. 이름 입력은 `index.html` 의 `#tasteForm` 이 받고, `home.js` 가 **누르는 그 순간에** 틀 안의 `tasteStart(g,b)` 를 직접 부릅니다 — 휴대폰은 손가락이 닿은 호출 흐름 안에서만 소리를 열어 주기 때문입니다. `postMessage` 나 `setTimeout` 으로 바꾸면 아이폰에서 소리가 안 납니다.
-- **그림은 전부 코드가 그립니다.** 이미지 파일이 없습니다. `Grid`(점 찍는 도구) → `chibi()`(인물) · `bust()`(대사 상자의 사회자 얼굴) · `buildBg()`(예식장). 예식장은 고정된 한 장이 아니라 `layout()` 이 화면 크기에 맞춰 줄·칸 수를 새로 계산합니다.
+- **그림은 거의 전부 코드가 그립니다.** 예외는 사회자 하나 — 점을 손으로 찍은 PNG 스프라이트 `assets/taste/mc-idle.png`(46×62, 발끝 (23,59))를 `drawMC()` 가 그리고, 대사 상자 얼굴도 같은 그림에서 잘라 씁니다(2026-11-28, 캐릭터 리디자인 1번 타자. 신랑·신부도 같은 방식으로 옮겨 갈 예정). 크기는 `MC_SCALE`(실제 화면에서 1·1.5·2배를 비교해 1.5배로 정함). `Grid`(점 찍는 도구) → `mini()`(인물, 2000년대 미니홈피 아바타풍) · `bust()`(대사 상자의 사회자 얼굴) · `buildBg()`(예식장) · `petSprite()`(축하하러 온 손님 셋). 정면에서 보는 8비트 예식장이고, 예식장은 고정된 한 장이 아니라 `layout()` 이 화면 크기에 맞춰 줄·칸 수를 새로 계산합니다. **밀도 상수가 둘입니다**: `ART=2` 는 인물·동물 그림의 점 밀도(배경 점 하나에 인물 점 둘), `HR=4` 는 `world` 캔버스의 밀도(배경 점 하나에 캔버스 칸 넷). HR 을 ART 의 두 배로 둔 것은 사회자 스프라이트를 1.5배로 그려도 점 하나가 정수 칸(3칸)에 떨어지게 하려는 것입니다 — 둘을 같게 되돌리면 1.5배 그림의 점 굵기가 들쭉날쭉해집니다. `frame()` 이 `setTransform(HR…)` 을 걸어 두므로 좌표는 전부 배경 점 단위로 쓰고, 그림은 `drawImage` 에 배경 점 단위 크기(그림 크기 ÷ ART)를 넘깁니다. 크기 인자를 빼면 HR 배로 커집니다. 그리는 순서는 배경 → 사회자·두 사람 → 동물 → 하객(무대보다 앞자리)입니다. 화풍만 빌린 것이라 화면에 특정 서비스의 이름·로고·아이템을 넣지 않습니다.
+- **이스터에그 — 손님 셋.** 개식 선언 때 제비(파비콘의 그 새)가 날아와 아치에 앉고, 박수 단계에 치즈냥이가 걸어 들어오고, 박수 관문을 통과하면 비숑이 버진로드로 달려옵니다. 누르면 폴짝 뛰며 하트와 합성 울음소리. 행진 때 비숑은 두 사람을 따라 나갑니다. 자리는 `PET_HOME`(가운데 `cx` 에서 떨어진 거리), 움직임은 `petIn` 이고 역시 `clock` 을 봅니다.
 - **저작권 기준 (지킬 것).** 인물·배경은 이 파일의 원작, 화풍만 2000년대 아바타풍. 신랑·신부 입장곡은 새로 지은 선율, 행진곡은 멘델스존 결혼행진곡(1842, 퍼블릭 도메인)을 음표 단위로 합성. 박수·웅성임도 합성음입니다. **기존 가요·팝의 멜로디나 음원, 실제 예식 영상의 소리(배경 음악·하객 목소리가 섞임)를 넣지 않습니다.** 대사 글꼴 Galmuri 는 SIL OFL.
 - **목소리 파일.** `assets/audio/taste/{wait,open,groom,bride,march}.m4a` 와 `names/g_<신랑이름>.m4a`("지금부터, ○○님과") · `names/b_<신부이름>.m4a`("○○님의 결혼식을 시작하겠습니다."). 신랑·신부 조각이 **둘 다** 있을 때만 이어 붙여 이름을 부르고 자막에도 이름을 넣습니다. 하나라도 없으면 `open.m4a`("두 사람의 결혼식을…")로 말하고 자막도 그 문장입니다 — 자막은 언제나 들리는 말과 같아야 합니다. 파일 이름의 한글은 NFC 여야 합니다(리눅스 서버는 자모가 풀린 이름을 다른 파일로 봅니다).
 - **울림은 파일에 굽지 않습니다.** 녹음은 마른 채로 두고, 재생할 때 `HALL` 상수(잔향·되울림·낮은 음 보강)로 입힙니다. "에코가 과하다/밋밋하다"는 요청은 그 숫자만 고치면 됩니다.
@@ -92,16 +93,17 @@ Voice 구간의 개식사 재생기 아래, 이름을 넣으면 픽셀 예식장
 
 ## Architecture
 
-- `index.html` — landing one-pager (hero, story, Beautiful Curiosity band, ceremony, what-we-do, voice sample, price)
+- `index.html` — landing one-pager. Section ids in order: `top` (hero), `about`, `story`, `voice` (track player + 사회자 시뮬레이션 embed), `letter`, `archive`, `price`, `contact`
 - `ask.html` — inquiry form
 - `review.html` — testimonials
 - `card/index.html` — **brand card**, served at `/studio/card/` (see below)
+- `taste/index.html` — 사회자 시뮬레이션, standalone and iframed into `#voice` (see its own section above)
 - `home.css`, `home.js` — **`index.html` only.** The homepage was rebuilt on its own stylesheet; it no longer loads `style.css`/`script.js`.
 - `style.css`, `script.js` — now only `ask.html` and `review.html`; `card/` uses neither
 - `apps-script/` — source and setup docs for the Apps Script backend (not executed from this repo)
 - `assets/` — photos, the voice sample, and the generated `og-*.jpg` link thumbnails
 
-Cache-busting query strings run on **two independent tracks** now. `ask.html` and `review.html` load `style.css?v=N` and `script.js?v=N` — bump N in *both pages* when either file changes. `index.html` loads `home.css?v=M` and `home.js?v=M` on its own counter. The two numbers are not in step (v17 vs v5 as of 2026-09-11), so read the current value out of the page you are touching rather than assuming. `card/` is exempt: its CSS and JS are inline.
+Cache-busting query strings: `ask.html` and `review.html` load `style.css?v=N` and `script.js?v=N` with one shared N — bump it in *both pages* when either file changes. `index.html` gives `home.css` and `home.js` **separate** counters that have drifted apart (v17 / v16 as of 2026-11-25); bump only the one whose file changed. Read the current values out of the page rather than assuming. `card/` and `taste/` are exempt: their CSS and JS are inline.
 
 ### `card/index.html` — the brand card
 
@@ -136,7 +138,7 @@ Fixed `.site-header` with the `EVERAFTER` brand mark and `.site-nav` (mobile nav
 - **Parallax**: `updateParallax()` shifts `.parallax-media` and scales/fades the hero. Respects `prefers-reduced-motion`. Note this is `script.js`, so it applies to `ask.html`/`review.html` only — the homepage hero moved to `home.css`/`home.js` and has no photo or parallax.
 
 The `.hero-media` / `.hero-overlay` / `.hero-copy` rules still sitting in `style.css`, and the hero half of `updateParallax()`, are **leftovers from the photo hero the homepage used to have**. Nothing loads them any more. Left in place rather than deleted blind — check before reusing those class names.
-- **Voice sample** (`index.html`): custom transport for `#voiceAudio` — play/pause and a hand-built slider. It deliberately avoids `<input type=range>`: some mobile browsers draw a handle there that `-webkit-tap-highlight-color` can't suppress. Pointer gestures wait to see whether a drag is horizontal before capturing it, or the 20px bar swallows vertical page scrolling.
+- **Voice sample — dead code here.** The `#voiceAudio` block is from the old homepage; no page has that element any more. The live player is in `home.js`: one `<audio id="vxAudio">` whose `src` is swapped per track (`data-src` on each list item), with the same hand-built slider (no `<input type=range>` — some mobile browsers draw a handle `-webkit-tap-highlight-color` can't suppress; drags wait to confirm they're horizontal so the bar doesn't swallow vertical scroll).
 - **Mobile nav toggle**, **date input masking** (`0000.00.00`), **inquiry form** (above).
 
 ### `style.css` conventions
@@ -148,8 +150,9 @@ The `.hero-media` / `.hero-overlay` / `.hero-copy` rules still sitting in `style
 
 ## Brand assets and link previews
 
-- **Favicon** is an inline SVG data URI of a swallow (제비) on a Glacier Blue tile (`#3A7D96`), identical across all four pages. Swallows return to the same nest each year and carry letters in the old stories, which is why the mark was chosen. It is drawn as SVG rather than set as the `𓅪` character — that codepoint renders as a vertical stroke where a font exists at all, and the Egyptian Hieroglyphs block ships on almost no phone, so it would be tofu for most visitors.
-- Most photos in `assets/` are portrait (`hero-duck.jpg` 0.64, `leaves.jpg` 0.67) while `og:image` is cropped to **1.91:1** by KakaoTalk and Twitter, so pointing at one yields a thin band through its middle. Every page ships a purpose-built 1200×630 thumbnail instead — `og-duck.jpg` (index, ask), `og-garden.jpg` (review), `og-card-duck.jpg` (card). Match that when adding a page: give the portrait photo a vertical panel with the brand line and headline beside it, nothing cropped. They are made by rendering an HTML layout at 1200×630 with Playwright (`page.locator('.og').screenshot({type:'jpeg', quality:86})` → ~40KB). Check any image's ratio with `sips -g pixelWidth -g pixelHeight <file>`; there is no ImageMagick here.
+- **Favicon** is an inline SVG data URI of a swallow (제비) on a Glacier Blue tile (`#3A7D96`), identical across `index`, `ask`, `review` and `card/`. `taste/` has none and no GoatCounter tag — add both if it's meant to stand alone as a shared link. Swallows return to the same nest each year and carry letters in the old stories, which is why the mark was chosen. It is drawn as SVG rather than set as the `𓅪` character — that codepoint renders as a vertical stroke where a font exists at all, and the Egyptian Hieroglyphs block ships on almost no phone, so it would be tofu for most visitors.
+- Most photos in `assets/` are portrait (`hero-duck.jpg` 0.64, `leaves.jpg` 0.67) while `og:image` is cropped to **1.91:1** by KakaoTalk and Twitter, so pointing at one yields a thin band through its middle. Every page ships a purpose-built 1200×630 thumbnail instead — `og-duck.jpg` (index, ask), `og-garden.jpg` (review), `og-card-duck.jpg` (card), `og-sim.jpg` (taste). Match that when adding a page: give the portrait photo a vertical panel with the brand line and headline beside it, nothing cropped. They are made by rendering an HTML layout at 1200×630 with Playwright (`page.locator('.og').screenshot({type:'jpeg', quality:86})` → ~40KB). Check any image's ratio with `sips -g pixelWidth -g pixelHeight <file>`; there is no ImageMagick here.
 - **KakaoTalk caches previews by image URL**, so ship a *new* filename rather than overwriting an existing one. A changed title alone may still need a manual cache reset at <https://developers.kakao.com/tool/debugger/sharing>.
 - The Instagram handle is **`everafter_youngae`** (it was `ever.after_youngae` until 2026-08-09). It appears in page footers, the `ig.me/m/` DM deep link on `ask.html`, the card's contact row, and two form-failure messages in `script.js` — grep the whole repo if it ever changes again.
-- Each page loads GoatCounter (`everafter.goatcounter.com`) from `<head>` for analytics.
+- Each page except `taste/` loads GoatCounter (`everafter.goatcounter.com`) from `<head>` for analytics.
+- `README.md` is from the first upload and is stale (it describes "Deploy from a branch" and a shared `style.css`); this file is the accurate one.
