@@ -57,29 +57,29 @@ python3 $T src-bride-wave.png bride-wave-1.png --box 1283 50 1652 600 --scale 0.
 python3 $T src-bride-bow.png bride-bow-0.png --box 214 63 548 587 --scale 0.1732 --colors 64 | tail -1
 python3 $T src-bride-bow.png bride-bow-1.png --box 833 99 1167 587 --scale 0.1732 --colors 64 | tail -1
 python3 $T src-bride-bow.png bride-bow-2.png --box 1455 139 1794 587 --scale 0.1732 --colors 64 | tail -1
-# 하객 6명 × (뒷모습 · 옆얼굴 · 손뼉 벌림 · 손뼉 맞댐). 앉은 상반신만 — 칸 72×72, 기준점 = 아랫단 가운데(36,69). 머리 폭이 주인공과 같게 0.40
-python3 $T src-guests.png guest0-back.png --box 146 9 294 181 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest0-side.png --box 472 9 635 181 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest0-clap-0.png --box 817 5 971 181 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest0-clap-1.png --box 1165 5 1319 181 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest1-back.png --box 139 197 299 361 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest1-side.png --box 476 195 634 361 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest1-clap-0.png --box 808 192 979 361 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest1-clap-1.png --box 1156 192 1327 361 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest2-back.png --box 138 372 300 541 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest2-side.png --box 473 369 642 541 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest2-clap-0.png --box 807 369 981 541 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest2-clap-1.png --box 1155 369 1328 542 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest3-back.png --box 151 553 290 721 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest3-side.png --box 476 551 637 720 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest3-clap-0.png --box 816 549 970 721 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest3-clap-1.png --box 1164 549 1318 721 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest4-back.png --box 149 729 292 894 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest4-side.png --box 475 729 623 894 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest4-clap-0.png --box 820 726 968 893 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest4-clap-1.png --box 1168 727 1316 893 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest5-back.png --box 145 902 292 1080 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest5-side.png --box 468 902 630 1078 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest5-clap-0.png --box 817 901 973 1078 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
-python3 $T src-guests.png guest5-clap-1.png --box 1165 901 1320 1078 --scale 0.40 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+# 하객 6명 × (뒷모습 · 옆얼굴 · 손뼉 벌림 · 손뼉 맞댐). 앉은 상반신만 — 칸 72×72, 기준점 = 아랫단 가운데(36,69). 0.28 — 0.40(주인공 머리 폭과 같게)은 옆얼굴·풍성한 머리 때문에 신랑·신부보다 커 보였음(2026-11-28)
+python3 $T src-guests.png guest0-back.png --box 146 9 294 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest0-side.png --box 472 9 635 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest0-clap-0.png --box 817 5 971 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest0-clap-1.png --box 1165 5 1319 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest1-back.png --box 139 197 299 361 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest1-side.png --box 476 195 634 361 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest1-clap-0.png --box 808 192 979 361 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest1-clap-1.png --box 1156 192 1327 361 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest2-back.png --box 138 372 300 541 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest2-side.png --box 473 369 642 541 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest2-clap-0.png --box 807 369 981 541 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest2-clap-1.png --box 1155 369 1328 542 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest3-back.png --box 151 553 290 721 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest3-side.png --box 476 551 637 720 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest3-clap-0.png --box 816 549 970 721 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest3-clap-1.png --box 1164 549 1318 721 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest4-back.png --box 149 729 292 894 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest4-side.png --box 475 729 623 894 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest4-clap-0.png --box 820 726 968 893 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest4-clap-1.png --box 1168 727 1316 893 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest5-back.png --box 145 902 292 1080 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest5-side.png --box 468 902 630 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest5-clap-0.png --box 817 901 973 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+python3 $T src-guests.png guest5-clap-1.png --box 1165 901 1320 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
 python3 tools/stabilize.py   # 끓음 없애기 — 반드시 마지막에
