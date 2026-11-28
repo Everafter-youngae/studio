@@ -43,6 +43,14 @@ for y in range(h):
   for x in range(w):
     r,g,b,al=sp[x,y]
     sp[x,y]=(min(255,r*255//al),min(255,g*255//al),min(255,b*255//al),255) if al>=128 else (0,0,0,0)
+# 실루엣 다듬기: 한 점짜리 돌기·외톨이는 지우고(이웃 불투명 1개 이하), 작은 구멍은 메움(이웃 불투명 3개 이상)
+N4=lambda x,y:[(i,j) for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)) if 0<=i<w and 0<=j<h]
+for _ in range(2):
+  kill=[(x,y) for y in range(h) for x in range(w) if sp[x,y][3] and sum(1 for i,j in N4(x,y) if sp[i,j][3])<=1]
+  fill=[(x,y) for y in range(h) for x in range(w) if not sp[x,y][3] and sum(1 for i,j in N4(x,y) if sp[i,j][3])>=3]
+  for x,y in kill:sp[x,y]=(0,0,0,0)
+  for x,y in fill:
+    ns=[sp[i,j] for i,j in N4(x,y) if sp[i,j][3]];sp[x,y]=tuple(sum(c[k] for c in ns)//len(ns) for k in range(3))+(255,)
 # 가장자리 정리: 투명과 맞닿은 점 중 밝은 무채색은 안쪽 이웃을 짙은 갈색 쪽으로 끌어내린 색으로
 OL=(58,36,36);edge=[]
 for y in range(h):

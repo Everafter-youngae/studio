@@ -42,6 +42,8 @@ const img=load(LAYERS?'bg-world.png':WW===192?'still-world.png':`still-world-${W
 /* 분리된 에셋: 배경 → 사회자(대기 2프레임) → 단상 가림판. 사회자 발끝 (58,193), 단상 판은 (24,148) 에 */
 const MC=[load('mc-idle-0.png'),load('mc-idle-1.png')],LECT=load('lectern-front.png'),FACE=load('mc-face.png');
 const MC_FOOT={x:58,y:181},CELL={w:72,h:96,ax:36,ay:93};let mcFrame=0;
+/* 신랑·신부 — 무대 가운데, 버진로드 양쪽. 발끝 깊이는 단상 아래 끝과 같게 */
+const COUPLE=[{f:[load('groom-idle-0.png'),load('groom-idle-1.png')],x:125,y:202,ph:1},{f:[load('bride-idle-0.png'),load('bride-idle-1.png')],x:167,y:202,ph:0}];
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
   const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
@@ -53,14 +55,17 @@ function layout(){if(!img.naturalWidth)return;
   const paint=()=>{x.clearRect(0,0,v.width,v.height);x.drawImage(img,sx,sy,vw,vh,0,0,vw*D,vh*D);
     if(LAYERS){const at=(im,wx,wy)=>{if(im.naturalWidth)x.drawImage(im,(wx-sx)*D,(wy-sy)*D,im.naturalWidth*D,im.naturalHeight*D)};
       at(MC[mcFrame],MC_FOOT.x-CELL.ax,MC_FOOT.y-CELL.ay);   // 사회자 먼저
-      at(LECT,24,148)}};                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
+      at(LECT,24,148);
+      x.fillStyle='rgba(120,70,40,.16)';   // 발밑 그림자 — 점 단위 타원(가로 반지름 rx, 세로 3점)
+      for(const c of COUPLE){const rx=c===COUPLE[1]?24:18;for(let j=-1;j<=1;j++){const hw=Math.round(rx*Math.sqrt(1-(j/2)**2));x.fillRect((c.x-hw-sx)*D,(c.y+j-sy)*D,hw*2*D,D)}}
+      for(const c of COUPLE)at(c.f[mcFrame^c.ph],c.x-CELL.ax,c.y-CELL.ay)}};   // 두 사람은 숨쉬기 박자를 서로 어긋나게                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
   paint();window.__paint=paint;
   dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
   // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
   const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);if(LAYERS){if(FACE.naturalWidth)fx.drawImage(FACE,0,1)}else fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
   document.getElementById('info').textContent=`${innerWidth}×${innerHeight} ×${dpr}  월드 ${WW}점  점 하나=${D}×${D}기기px(${S.toFixed(2)}CSSpx)  보이는 ${vw}×${vh}  잘린 가로 ${WORLD.w-vw}`;
 }
-img.onload=layout;for(const i of [...MC,LECT,FACE])i.onload=layout;
+img.onload=layout;for(const i of [...MC,LECT,FACE,...COUPLE.flatMap(c=>c.f)])i.onload=layout;
 setInterval(()=>{if(!LAYERS)return;mcFrame^=1;window.__paint&&window.__paint()},600);   // 대기: 숨쉬기 2프레임 600ms
 addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 </script></body></html>
