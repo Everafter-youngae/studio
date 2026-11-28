@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>정지 장면 시험 — 사회자 시뮬레이션 v2</title>
+<link href="https://cdn.jsdelivr.net/npm/galmuri@2.39.3/dist/galmuri.css" rel="stylesheet">
+<!-- 규격서 v1.1 의 화면 규칙을 그대로 따르는 시험 페이지. 그림은 GPT 목표 그림 A 를 tools/normalize.py 로 192×320 점에 맞춘 것 -->
+<style>
+:root{--ink:#357289;--banana:#FFEBB0;--ivory:#FFFDF5;--night:#0F2A33}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--night);overflow:hidden}
+#hall{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#steps{display:flex;gap:16px;list-style:none;padding:0;font:300 12px 'Noto Sans KR',sans-serif;color:rgba(255,253,245,.45);letter-spacing:.06em}
+#steps .now{color:var(--banana);border-bottom:1px solid rgba(255,235,176,.55);padding-bottom:3px}
+#frame{position:relative;line-height:0;overflow:hidden}
+#view{display:block;image-rendering:pixelated}
+#banner{position:absolute;left:50%;transform:translateX(-50%);top:6px;font:13px Galmuri11,monospace;line-height:1;padding:4px 9px;background:var(--ivory);color:var(--night);border:1px solid var(--night)}
+#dlg{display:flex;gap:12px;align-items:flex-start;background:var(--ivory);border:1px solid var(--night);padding:10px}
+#face{flex:none;image-rendering:pixelated;background:var(--banana);border:1px solid var(--night)}
+#dlg .who{font:12px Galmuri11,monospace;color:var(--ink);margin:4px 0 8px}
+#line{font:15px/1.65 Galmuri11,monospace}
+#info{position:fixed;left:6px;bottom:4px;font:10px monospace;color:#9FB}
+</style></head><body>
+<section id="hall">
+  <ol id="steps"><li class="now">개식 선언</li><li>축하 박수</li><li>행진</li></ol>
+  <div id="frame"><canvas id="view"></canvas><div id="banner">민수 · 지은</div></div>
+  <div id="dlg"><canvas id="face" width="36" height="36"></canvas><div><p class="who">사회자 · EVERAFTER</p><p id="line">지금부터, 민수님과 지은님의 결혼식을 시작하겠습니다.</p></div></div>
+</section>
+<div id="info"></div>
+<script>
+/* ── 화면 규칙 (규격서 v1.1 §2) ──
+   배율 S = min( floor(가용 폭 / 176), floor(가용 높이 / 180) ), 1~4 사이 정수.
+   176 = 반드시 보여야 하는 가로 폭(월드 192 중 좌우 8점씩은 잘려도 되는 여백),
+   180 = 무대 카메라에서 반드시 보여야 하는 세로(아치 꼭대기 ~ 무대 앞 계단).
+   보이는 영역 = min(192, 가용 폭/S) × min(320, 가용 높이/S). 카메라는 그 안에서 장면별 목표를 따라감. */
+const WORLD={w:192,h:320},SAFE_W=176,STAGE_H=180;
+const CAM_STAGE={x:96,y:0};   // 무대 장면: 가로 가운데, 맨 위부터
+const img=new Image();img.src='still-world.png';
+function layout(){if(!img.naturalWidth)return;
+  const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
+  const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
+  const S=Math.max(1,Math.min(4,Math.floor(availW/SAFE_W),Math.floor(availH/STAGE_H)));
+  const vw=Math.min(WORLD.w,Math.floor(availW/S)),vh=Math.min(WORLD.h,Math.floor(availH/S));
+  const v=document.getElementById('view');v.width=vw;v.height=vh;v.style.width=vw*S+'px';v.style.height=vh*S+'px';
+  const sx=Math.max(0,Math.min(WORLD.w-vw,Math.round(CAM_STAGE.x-vw/2))),sy=Math.max(0,Math.min(WORLD.h-vh,CAM_STAGE.y));
+  const x=v.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,sx,sy,vw,vh,0,0,vw,vh);
+  dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
+  // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
+  const f=document.getElementById('face');f.style.width=f.style.height=36*(S>=3?3:2)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);fx.drawImage(img,11,64,36,36,0,0,36,36);
+  document.getElementById('info').textContent=`${innerWidth}×${innerHeight}  S=${S}  보이는 영역 ${vw}×${vh}점  잘린 가로 ${WORLD.w-vw}점`;
+}
+img.onload=layout;addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
+</script></body></html>
