@@ -242,7 +242,7 @@ function layout(){
   const S=D/dpr;VW=Math.min(W,Math.floor(availW/S));VH=Math.min(H,Math.floor(availH/S));
   view.width=VW*D;view.height=VH*D;view.style.width=VW*D/dpr+'px';view.style.height=VH*D/dpr+'px';
   dlgEl.style.width=Math.min(VW*S,innerWidth-(EMBED?0:16),innerWidth>=900?760:9999)+'px';
-  const face=document.getElementById('face');face.width=face.height=48;face.style.width=face.style.height=(innerWidth>=900?144:96)+'px';   // 48점을 정수배(2·3배)로
+  const face=document.getElementById('face');face.width=face.height=52;face.style.width=face.style.height=(innerWidth>=900?156:104)+'px';   // 52점을 정수배(2·3배)로
   const bn=document.getElementById('banner');bn.style.top=Math.round(4*S)+'px';bn.style.fontSize=Math.max(11,Math.round(9*S))+'px';bn.style.padding=`${Math.round(2*S)}px ${Math.round(5*S)}px`;
 }
 /* 시계는 화면이 보일 때만 갑니다. 기다림(wait)·걸음·자막·동작이 모두 이 시계를 봅니다 (setTimeout 금지) */
@@ -395,9 +395,9 @@ function playClip(buf){return new Promise(res=>{const s=AC.createBufferSource();
 /* ───────── 대사 상자 ───────── */
 const dlg=document.getElementById('dlg'),lineEl=document.getElementById('line'),fx=document.getElementById('face').getContext('2d');
 let typing=null,talking=false;
-/* 대사 상자 얼굴 — 게임 속 사회자 머리를 그대로(48×48점, x 12~60 · y 6~54). 말할 때는 같은 입 움직임 */
+/* 대사 상자 얼굴 — 게임 속 사회자 머리를 그대로(52×52점, x 10~62 · y 5~57 — 턱까지). 말할 때는 같은 입 움직임 */
 const FACE_SEQ=['mc-talk-1','mc-talk-0','mc-talk-1','mc-idle-0'];
-function drawFace(k){const im=IMG[k==='talk'?FACE_SEQ[(Date.now()/130|0)%4]:'mc-idle-0'];fx.imageSmoothingEnabled=false;fx.clearRect(0,0,48,48);if(im&&im.naturalWidth)fx.drawImage(im,12,6,48,48,0,0,48,48)}
+function drawFace(k){const im=IMG[k==='talk'?FACE_SEQ[(Date.now()/130|0)%4]:'mc-idle-0'];fx.imageSmoothingEnabled=false;fx.clearRect(0,0,52,52);if(im&&im.naturalWidth)fx.drawImage(im,10,5,52,52,0,0,52,52)}
 setInterval(()=>drawFace(talking?'talk':'idle'),70);
 function type(text){return new Promise(res=>{let i=0;lineEl.textContent='';
   typing={done(){i=text.length;lineEl.textContent=text}};

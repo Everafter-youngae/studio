@@ -59,15 +59,20 @@ def warm_eyes(im,top):
         t=lum/150;p[x,y]=(round(70+t*95),round(40+t*62),round(32+t*45),255)
   return im
 def mouth(base,kind):
-  """기준 얼굴의 입 자리에 말하는 입을 그림. 입 자리 = 턱 위쪽에서 붉은 기운이 모인 곳"""
+  """기준 얼굴의 입 자리에 말하는 입을 그림. 원래 입(윤곽 짙은 갈색·안쪽 연어색·아랫입술 적갈색)과 같은 따뜻한 색으로,
+     자리부터 주변 피부색으로 정리한 뒤 둥글게. (처음 그린 입은 짙고 테두리가 두꺼워 이를 드러낸 것처럼 보였음)"""
   im=base.copy();p=im.load();t,cx,_=geo(im)
   reds=[(x,y) for y in range(t+32,t+46) for x in range(int(cx)-8,int(cx)+9) if p[x,y][3] and p[x,y][0]-p[x,y][1]>45 and p[x,y][0]>130]
   mx=round(sum(x for x,_ in reds)/len(reds));my=round(sum(y for _,y in reds)/len(reds))
-  M,R,T=(122,52,48,255),(160,58,62,255),(232,140,140,255)
-  rows={'open':['.MMM.','MRRRM','MRTRM','.MMM.'],'half':['.MMM.','MRRRM','.MMM.']}[kind]
+  skin=p[mx-5,my-3]
+  for y in range(my-2,my+4):
+    for x in range(mx-4,mx+5):p[x,y]=skin
+  O,R,T=(126,69,53,255),(168,68,60,255),(232,137,122,255)
+  rows={'half':['.OOOOO.','ORRRRRO','.OTTTO.','..OOO..'],
+        'open':['.OOOOO.','ORRRRRO','ORTTTRO','.OTTTO.','..OOO..']}[kind]
   for j,r in enumerate(rows):
     for i,ch in enumerate(r):
-      if ch!='.':p[mx-2+i,my-1+j]={'M':M,'R':R,'T':T}[ch]
+      if ch!='.':p[mx-3+i,my-1+j]={'O':O,'R':R,'T':T}[ch]
   return im
 def breathe(im,H):
   t,_,_=geo(im);out=Image.new('RGBA',im.size,(0,0,0,0))
