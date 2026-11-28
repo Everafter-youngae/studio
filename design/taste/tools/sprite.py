@@ -13,15 +13,24 @@ from PIL import Image
 a=argparse.ArgumentParser();a.add_argument('src');a.add_argument('dst')
 a.add_argument('--box',nargs=4,type=int,required=True);a.add_argument('--height',type=float);a.add_argument('--scale',type=float,help='--height 대신: 원본 픽셀 → 점 배율. 인사처럼 키가 줄어드는 프레임은 대기 프레임의 배율을 그대로')
 a.add_argument('--cell',nargs=2,type=int,default=[72,96]);a.add_argument('--anchor',nargs=2,type=int,default=[36,93])
-a.add_argument('--colors',type=int,default=32);a.add_argument('--tol',type=int,default=34)
+a.add_argument('--colors',type=int,default=32);a.add_argument('--flip',action='store_true',help='좌우 뒤집기');a.add_argument('--tol',type=int,default=34)
 o=a.parse_args()
-im=Image.open(o.src).convert('RGB').crop(tuple(o.box));W,H=im.size;px=im.load()
+src=Image.open(o.src);pre=None
+if src.mode in ('RGBA','LA','P'):   # 이미 바탕을 지운 PNG: 그 투명 정보를 그대로 믿음(다시 지우지 않음).
+  src=src.convert('RGBA')           # 면사포처럼 윤곽이 연한 곳은 '밝은 색 지우기'가 안으로 번지기 때문.
+  if src.getextrema()[3][0]==0:pre=src.crop(tuple(o.box)).split()[3]
+  base=Image.new('RGB',src.size,(251,246,238));base.paste(src,mask=src.split()[3]);src=base
+im=src.convert('RGB').crop(tuple(o.box));W,H=im.size;px=im.load()
 bg=[[False]*W for _ in range(H)];q=deque()
 def light(c):   # 밝고(휘도 150↑) 채도 낮은(0.16↓) 색 = 바탕이거나 바탕과 섞인 중간 픽셀
   mx,mn=max(c),min(c);return (0.299*c[0]+0.587*c[1]+0.114*c[2])>150 and (mx-mn)/max(mx,1)<0.16
 for x in range(W):q+=[(x,0),(x,H-1)]
 for y in range(H):q+=[(0,y),(W-1,y)]
 q=deque((x,y) for x,y in q if light(px[x,y]))
+if pre is not None:
+  ap=pre.load();q=deque()
+  for y in range(H):
+    for x in range(W):bg[y][x]=ap[x,y]==0
 for x,y in q:bg[y][x]=True
 while q:
   x,y=q.popleft();c=px[x,y]
@@ -67,7 +76,8 @@ for _ in range(2):
   fill=[(x,y) for y in range(h) for x in range(w) if not sp[x,y][3] and sum(1 for i,j in N4(x,y) if sp[i,j][3])>=3]
   for x,y in kill:sp[x,y]=(0,0,0,0)
   for x,y in fill:
-    ns=[sp[i,j] for i,j in N4(x,y) if sp[i,j][3]];sp[x,y]=tuple(sum(c[k] for c in ns)//len(ns) for k in range(3))+(255,)
+    ns=[sp[i,j] for i,j in N4(x,y) if sp[i,j][3]]
+    if ns:sp[x,y]=tuple(sum(c[k] for c in ns)//len(ns) for k in range(3))+(255,)
 # 가장자리 정리: 투명과 맞닿은 점 중 밝은 무채색은 안쪽 이웃을 짙은 갈색 쪽으로 끌어내린 색으로
 OL=(58,36,36);edge=[]
 for y in range(h):
@@ -104,4 +114,5 @@ for y in range(h):
     if ap[x,y][3]:op[x,y]=qp[x,y]+(255,)
 cell=Image.new('RGBA',tuple(o.cell),(0,0,0,0));ax,ay=o.anchor
 cell.paste(out,(ax-w//2,ay-h+1),out)
+if o.flip:cell=cell.transpose(Image.FLIP_LEFT_RIGHT)
 cell.save(o.dst);print(o.dst,'figure',(w,h),'colors',len(set(c for c in out.getdata() if c[3])))

@@ -19,3 +19,31 @@ f $C bride-idle-0.png  28 860 118 985 $BK;  f $C bride-idle-1.png 118 860 205 98
 f $C bride-bow-0.png  220 858 300 985 $BK;  f $C bride-bow-1.png 295 858 366 985 $BK;  f $C bride-bow-2.png 358 858 436 985 $BK
 f $C bride-clap-0.png 440 858 520 985 $BK;  f $C bride-clap-1.png 515 858 595 985 $BK
 python3 tools/bride_bow_temp.py   # 신부 인사는 임시 — GPT 정면 인사를 받으면 위 신부 인사 줄로 교체하고 이 줄을 지움
+
+# 걷기 — 정면(↓ 행진)·뒷모습(↑ 입장) 4프레임씩. 이미 바탕을 지운 PNG(Codex 출력)를 그대로 받음.
+# 두 사람 칸은 120×96(기준점 60,93). 두 사람 뒷모습은 좌우를 뒤집어 신랑이 오른쪽 —
+# 무대에 도착해 돌아서면(정면) 신랑이 왼쪽에 오도록. 배율은 각 시트의 두 발 모은 정면 프레임을 대기 키에 맞춘 값.
+python3 $T src-groom-walk.png groom-walk-down-0.png --box 44 23 275 423 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-down-1.png --box 364 23 594 423 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-down-2.png --box 683 23 916 423 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-down-3.png --box 1003 23 1235 423 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-up-0.png --box 44 467 275 871 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-up-1.png --box 364 467 594 871 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-up-2.png --box 683 467 916 871 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-groom-walk.png groom-walk-up-3.png --box 1003 467 1235 871 --scale 0.2263 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-down-0.png --box 22 31 296 423 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-down-1.png --box 343 31 616 423 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-down-2.png --box 666 31 933 423 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-down-3.png --box 985 31 1253 423 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-up-0.png --box 22 461 296 871 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-up-1.png --box 343 461 616 871 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-up-2.png --box 666 461 933 871 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-bride-walk.png bride-walk-up-3.png --box 985 461 1253 871 --scale 0.2372 --colors 64 | tail -1
+python3 $T src-couple-walk.png couple-walk-down-0.png --box 17 22 462 423 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-walk.png couple-walk-down-1.png --box 498 22 941 423 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-walk.png couple-walk-down-2.png --box 976 22 1422 423 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-walk.png couple-walk-down-3.png --box 1458 22 1901 423 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-walk.png couple-walk-up-0.png --box 17 470 462 871 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 --flip | tail -1
+python3 $T src-couple-walk.png couple-walk-up-1.png --box 498 470 941 871 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 --flip | tail -1
+python3 $T src-couple-walk.png couple-walk-up-2.png --box 976 470 1422 871 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 --flip | tail -1
+python3 $T src-couple-walk.png couple-walk-up-3.png --box 1458 470 1901 871 --scale 0.2347 --colors 64 --cell 120 96 --anchor 60 93 --flip | tail -1
