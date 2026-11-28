@@ -198,7 +198,7 @@ const ART='../assets/taste/v2/';
 const C={banana:'#FFEBB0',ivory:'#FFFDF5',sky:'#64AAC3',skyL:'#8FC6D8',pink:'#F6B3B0',ink:'#357289'};   // 효과(하트·꽃가루)용
 const W=288,H=480,SAFE_W=264,STAGE_H=270;   // 가로 안전 폭(좌우 12점은 잘려도 됨) · 무대 장면 최소 세로
 const img=n=>{const i=new Image();i.src=ART+n+'.png';return i};
-const BG=img('bg-world'),LECT=img('lectern-front'),FACE_IMG=img('mc-face');
+const BG=img('bg-world'),LECT=img('lectern-front');
 const IMG={};
 for(const n of ['mc-idle-0','mc-idle-1','mc-talk-0','mc-talk-1','mc-bow-0','mc-bow-1','mc-bow-2','mc-intro',
   ...['groom','bride'].flatMap(w=>['idle-0','idle-1','bow-0','bow-1','bow-2','wave-0','wave-1','walk-up-1'].map(k=>w+'-'+k)),
@@ -206,7 +206,7 @@ for(const n of ['mc-idle-0','mc-idle-1','mc-talk-0','mc-talk-1','mc-bow-0','mc-b
 /* 동작 표 — [그림, ms]. loop:false 는 한 번 하고 대기로 (규격서 §7: 동작은 프레임 시간만, 이동은 따로) */
 const SEQ={
   idle: {loop:true, f:w=>[[w+'-idle-0',600],[w+'-idle-1',600]]},            // 한 장 + 머리·어깨 1점 숨쉬기 (tools/stabilize.py)
-  talk: {loop:true, f:w=>[[w+'-talk-0',180],[w+'-talk-1',180]]},            // 입만 바뀜
+  talk: {loop:true, f:w=>[[w+'-talk-1',110],[w+'-talk-0',150],[w+'-talk-1',110],[w+'-idle-0',130]]},   // 같은 얼굴에 입만: 반쯤 → 열림 → 반쯤 → 닫힘
   bow:  {loop:false,f:w=>[[w+'-bow-0',120],[w+'-bow-1',150],[w+'-bow-2',700],[w+'-bow-1',150],[w+'-bow-0',120]]},
   wave: {loop:true, f:w=>[[w+'-wave-0',320],[w+'-wave-1',480]]},            // 신랑·신부 손 흔들기
   intro:{loop:true, f:w=>[[w+'-intro',1000]]}};                             // 사회자 손 펼쳐 소개
@@ -242,7 +242,7 @@ function layout(){
   const S=D/dpr;VW=Math.min(W,Math.floor(availW/S));VH=Math.min(H,Math.floor(availH/S));
   view.width=VW*D;view.height=VH*D;view.style.width=VW*D/dpr+'px';view.style.height=VH*D/dpr+'px';
   dlgEl.style.width=Math.min(VW*S,innerWidth-(EMBED?0:16),innerWidth>=900?760:9999)+'px';
-  const face=document.getElementById('face');face.width=face.height=36;face.style.width=face.style.height=(innerWidth>=900?108:72)+'px';
+  const face=document.getElementById('face');face.width=face.height=48;face.style.width=face.style.height=(innerWidth>=900?144:96)+'px';   // 48점을 정수배(2·3배)로
   const bn=document.getElementById('banner');bn.style.top=Math.round(4*S)+'px';bn.style.fontSize=Math.max(11,Math.round(9*S))+'px';bn.style.padding=`${Math.round(2*S)}px ${Math.round(5*S)}px`;
 }
 /* 시계는 화면이 보일 때만 갑니다. 기다림(wait)·걸음·자막·동작이 모두 이 시계를 봅니다 (setTimeout 금지) */
@@ -395,8 +395,10 @@ function playClip(buf){return new Promise(res=>{const s=AC.createBufferSource();
 /* ───────── 대사 상자 ───────── */
 const dlg=document.getElementById('dlg'),lineEl=document.getElementById('line'),fx=document.getElementById('face').getContext('2d');
 let typing=null,talking=false;
-function drawFace(k){fx.clearRect(0,0,36,36);if(FACE_IMG.naturalWidth)fx.drawImage(FACE_IMG,0,k==='talk'?0:1)}   // 대사 상자 얼굴 — 사회자 시트의 '기본' 표정 (말할 때 1점 들썩)
-setInterval(()=>drawFace(talking?((Date.now()>>7)%2?'talk':'idle'):(Date.now()%3800<140?'blink':'idle')),70);
+/* 대사 상자 얼굴 — 게임 속 사회자 머리를 그대로(48×48점, x 12~60 · y 6~54). 말할 때는 같은 입 움직임 */
+const FACE_SEQ=['mc-talk-1','mc-talk-0','mc-talk-1','mc-idle-0'];
+function drawFace(k){const im=IMG[k==='talk'?FACE_SEQ[(Date.now()/130|0)%4]:'mc-idle-0'];fx.imageSmoothingEnabled=false;fx.clearRect(0,0,48,48);if(im&&im.naturalWidth)fx.drawImage(im,12,6,48,48,0,0,48,48)}
+setInterval(()=>drawFace(talking?'talk':'idle'),70);
 function type(text){return new Promise(res=>{let i=0;lineEl.textContent='';
   typing={done(){i=text.length;lineEl.textContent=text}};
   const me=run,step=()=>{if(me!==run)return;if(i>=text.length){typing=null;res();return}lineEl.textContent=text.slice(0,++i);later(48,step)};step()})}

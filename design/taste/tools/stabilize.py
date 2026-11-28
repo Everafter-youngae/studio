@@ -1,55 +1,105 @@
-"""애니메이션 안정화 — GPT 가 프레임마다 인물을 새로 그려서 생기는 '끓음(boiling)'을 없앰.
-   (측정 2026-11-28: 대기 두 장의 머리 점 31~33%, 말하기 두 장은 61% 가 서로 다름)
+"""애니메이션 안정화 — '한 사람의 얼굴은 하나만'.
 
-   원칙: 움직이지 않아야 할 부분은 한 장의 그림을 계속 쓴다.
-   - 대기: 기준 한 장 + 머리·어깨만 1점 내린 숨쉬기 (GPT 두 번째 장은 버림)
-   - 말하기: 기준 얼굴에 입만 말하기 프레임에서 옮겨 붙임
-   - 박수·걷기: 한 동작 안에서는 기준 프레임의 머리를 다른 프레임에 옮겨 심음(머리 위치는 프레임마다 재서 맞춤)
-   - 인사: 머리가 실제로 움직이므로 손대지 않음
-   design/taste 에서: python3 tools/stabilize.py   (frames.sh 끝에서 부름)
+GPT 는 프레임마다 인물을 새로 그려서(대기 두 장의 머리 점 31~33%, 말하기 61% 가 다름 — 2026-11-28 측정)
+가만히 있어도 머리가 끓듯이 바뀌고, 소개·손 흔들기·행진 그림은 아예 다른 얼굴이 됨.
+그래서 각 인물의 **대기 0번 머리**를 기준으로, 다른 프레임에는 그 머리를 옮겨 심는다.
+  - 맞추는 기준: 머리 꼭대기 줄 + 머리 가운데(위 12줄의 가로 가운데). 크기는 머리 폭(꼭대기 8~28줄의 가운데값)으로 비교해
+    6% 넘게 다르면 기준 머리를 그 비율로 줄이거나 키워서 심음(행진 그림의 두 사람은 약 13% 작음).
+  - 대기: 기준 한 장 + 머리·어깨 1점 숨쉬기
+  - 말하기(사회자): 다른 그림의 입을 붙이지 않고, 기준 얼굴 위에 입을 점으로 그림 — 반쯤 열림/열림
+  - 사회자 눈동자: 회색·녹색으로 쏠린 점을 갈색으로
+  - 인사는 머리가 실제로 움직이므로 손대지 않음
+design/taste 에서: python3 tools/stabilize.py   (frames.sh 끝에서 부름)
 """
 from PIL import Image
+from statistics import median
 L=lambda n:Image.open(n+'.png').convert('RGBA')
-def head(im,rows=12):
-  p=im.load();w,h=im.size
-  top=next(y for y in range(h) if any(p[x,y][3] for x in range(w)))
-  xs=[x for y in range(top,top+rows) for x in range(w) if p[x,y][3]]
-  return top,(min(xs)+max(xs))/2
-def transplant(base,tgt,H):
-  """base 의 머리 띠(꼭대기부터 H 줄)를 tgt 의 머리 위치에 옮겨 심음. tgt 의 머리카락 구역(위쪽 75%)은 먼저 비움."""
-  tb,cb=head(base);tt,ct=head(tgt);dx,dy=round(ct-cb),tt-tb
-  out=tgt.copy();o=out.load();bp=base.load();w,h=out.size
-  for y in range(tt,min(h,tt+int(H*.75))):
-    for x in range(w):o[x,y]=(0,0,0,0)
-  for y in range(tb,min(h,tb+H)):
-    for x in range(w):
+HEAD_H={'mc':50,'groom':50,'bride':50}      # 기준 프레임의 머리 높이 — 턱과 목까지(44 는 입 바로 아래라 턱선이 남았음)
+def geo(im,x0=0,x1=None):
+  p=im.load();w,h=im.size;x1=x1 or w
+  rows=[[x for x in range(x0,x1) if p[x,y][3]] for y in range(h)]
+  top=next(y for y in range(h) if rows[y])
+  c=[x for y in range(top,top+12) for x in rows[y]];cx=(min(c)+max(c))/2
+  wid=median([(r[-1]-r[0]+1) for r in rows[top+8:top+28] if r])
+  return top,cx,wid
+def band(base,H):
+  t,cx,wid=geo(base);w=base.width
+  b=base.crop((0,t,w,t+H));p=b.load();half=wid/2+2
+  for y in range(b.height):
+    for x in range(b.width):
+      if abs(x+.5-cx)>half:p[x,y]=(0,0,0,0)
+  return b,cx,wid
+def plant(base,H,tgt,x0=0,x1=None,clear=.8,grow=2):
+  b,bcx,bw=band(base,H);tt,tcx,tw=geo(tgt,x0,x1);k=tw/bw
+  if abs(k-1)>.06:
+    nb=b.resize((max(1,round(b.width*k)),max(1,round(b.height*k))),Image.LANCZOS);q=nb.load()
+    for y in range(nb.height):
+      for x in range(nb.width):
+        c=q[x,y];q[x,y]=(c[0],c[1],c[2],255) if c[3]>=128 else (0,0,0,0)
+    b,bcx=nb,bcx*k
+  else:k=1
+  out=tgt.copy();o=out.load();W,Hh=out.size;half=tw/2+grow;x1=x1 or W
+  for y in range(tt,min(Hh,tt+int((H if k==1 else H/k*k)*0+tw/bw*H*clear))):
+    for x in range(max(x0,int(tcx-half)),min(x1,int(tcx+half)+1)):o[x,y]=(0,0,0,0)
+  dx=round(tcx-bcx);bp=b.load()
+  for y in range(b.height):
+    for x in range(b.width):
       c=bp[x,y]
-      if c[3] and 0<=x+dx<w and 0<=y+dy<h:o[x+dx,y+dy]=c
+      if c[3] and 0<=x+dx<W and 0<=tt+y<Hh:o[x+dx,tt+y]=c
   return out
-def family(names,base_i,H):
-  ims=[L(n) for n in names];b=ims[base_i]
-  for n,im in zip(names,ims):
-    (b if im is b else transplant(b,im,H)).save(n+'.png')
-def breathe(who,H):
-  b=L(who+'-idle-0');top,_=head(b);out=Image.new('RGBA',b.size,(0,0,0,0))
-  out.alpha_composite(b.crop((0,top+H,b.width,b.height)),(0,top+H))
-  out.alpha_composite(b.crop((0,0,b.width,top+H)),(0,1))   # 머리·어깨 1점 아래로
-  out.save(who+'-idle-1.png')
-def mouthy(c):   # 입술·입 안·혀 색
-  r,g,b,a=c;return a and ((r>120 and g<125 and b<125 and r-g>40) or (r+g+b)<200)
-def talk(base_n,src_n,out_n,box):
-  b=L(base_n);s=L(src_n);bp=b.load();sp=s.load();x0,y0,x1,y1=box
-  for y in range(y0,y1):
-    for x in range(x0,x1):
-      if mouthy(sp[x,y]) or mouthy(bp[x,y]):bp[x,y]=sp[x,y]
-  b.save(out_n+'.png')
-H={'mc':42,'groom':42,'bride':44,'couple':42}
-# 말하기: 기준 얼굴(대기 0) + 입만. talk-0 = 크게 벌림, talk-1 = 기준(다문 입)
-talk('mc-idle-0','mc-talk-0','mc-talk-0',(35,45,49,54));L('mc-idle-0').save('mc-talk-1.png')
-for w in ['mc','groom','bride']:breathe(w,H[w])
-family(['mc-clap-0','mc-clap-1'],0,H['mc'])
+def warm_eyes(im,top):
+  """사회자 눈동자: 눈 줄(꼭대기+22~+36)의 회색·녹색 기운 점 → 같은 밝기의 갈색"""
+  p=im.load()
+  for y in range(top+22,top+37):
+    for x in range(18,54):
+      r,g,b,a=p[x,y]
+      if not a:continue
+      lum=.299*r+.587*g+.114*b;mx,mn=max(r,g,b),min(r,g,b)
+      if 40<lum<150 and (g>=r or (mx-mn)/max(mx,1)<.15):
+        t=lum/150;p[x,y]=(round(70+t*95),round(40+t*62),round(32+t*45),255)
+  return im
+def mouth(base,kind):
+  """기준 얼굴의 입 자리에 말하는 입을 그림. 입 자리 = 턱 위쪽에서 붉은 기운이 모인 곳"""
+  im=base.copy();p=im.load();t,cx,_=geo(im)
+  reds=[(x,y) for y in range(t+32,t+46) for x in range(int(cx)-8,int(cx)+9) if p[x,y][3] and p[x,y][0]-p[x,y][1]>45 and p[x,y][0]>130]
+  mx=round(sum(x for x,_ in reds)/len(reds));my=round(sum(y for _,y in reds)/len(reds))
+  M,R,T=(122,52,48,255),(160,58,62,255),(232,140,140,255)
+  rows={'open':['.MMM.','MRRRM','MRTRM','.MMM.'],'half':['.MMM.','MRRRM','.MMM.']}[kind]
+  for j,r in enumerate(rows):
+    for i,ch in enumerate(r):
+      if ch!='.':p[mx-2+i,my-1+j]={'M':M,'R':R,'T':T}[ch]
+  return im
+def breathe(im,H):
+  t,_,_=geo(im);out=Image.new('RGBA',im.size,(0,0,0,0))
+  out.alpha_composite(im.crop((0,t+H,im.width,im.height)),(0,t+H))
+  out.alpha_composite(im.crop((0,0,im.width,t+H)),(0,1))
+  return out
+
+# ── 사회자 ── 기준 얼굴 하나: 대기·말하기·소개 모두 같은 얼굴
+mc=warm_eyes(L('mc-idle-0'),geo(L('mc-idle-0'))[0]);mc.save('mc-idle-0.png')
+breathe(mc,HEAD_H['mc']).save('mc-idle-1.png')
+mouth(mc,'open').save('mc-talk-0.png');mouth(mc,'half').save('mc-talk-1.png')
+plant(mc,HEAD_H['mc'],L('mc-intro')).save('mc-intro.png')
+for n in ['mc-bow-0','mc-bow-1','mc-bow-2']:warm_eyes(L(n),geo(L(n))[0]).save(n+'.png')
+# ── 신랑·신부 ── 대기 0번 머리를 손 흔들기·걷기에
 for w in ['groom','bride']:
-  family([w+'-clap-0',w+'-clap-1'],0,H[w])
-  for d in ['down','up']:family([f'{w}-walk-{d}-{i}' for i in range(4)],1,H[w])
-for d in ['down','up']:family([f'couple-walk-{d}-{i}' for i in range(4)],1,H['couple'])
-print('stabilized')
+  b=L(w+'-idle-0');H=HEAD_H[w]
+  breathe(b,H).save(w+'-idle-1.png')
+  for n in [w+'-wave-0',w+'-wave-1']+[f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
+  up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
+  for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')
+# ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰), 뒷모습은 1번 프레임 머리로 통일
+for i in range(4):
+  n=f'couple-walk-down-{i}';im=L(n)
+  # 행진 그림의 원래 머리가 더 커서, 원래 턱선이 남지 않게 머리 전체(1.0)와 폭 +4 를 비우고 심음
+  im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4);im=plant(L('bride-idle-0'),HEAD_H['bride'],im,60,120,clear=1.0,grow=4);im.save(n+'.png')
+def half(im,keep_left):
+  out=im.copy();p=out.load()
+  for y in range(out.height):
+    for x in range(out.width):
+      if (x>=60)==keep_left:p[x,y]=(0,0,0,0)
+  return out
+cb=L('couple-walk-up-1');gl,br=half(cb,True),half(cb,False)
+for i in [0,2,3]:
+  n=f'couple-walk-up-{i}';im=plant(gl,44,L(n),0,60);im=plant(br,46,im,60,120);im.save(n+'.png')
+print('stabilized: one face per person')
