@@ -62,10 +62,13 @@ def mouth(base,kind):
   """기준 얼굴의 입 자리에 말하는 입을 그림. 원래 입(윤곽 짙은 갈색·안쪽 연어색·아랫입술 적갈색)과 같은 따뜻한 색으로,
      자리부터 주변 피부색으로 정리한 뒤 둥글게. (처음 그린 입은 짙고 테두리가 두꺼워 이를 드러낸 것처럼 보였음)"""
   im=base.copy();p=im.load();t,cx,_=geo(im)
-  reds=[(x,y) for y in range(t+32,t+46) for x in range(int(cx)-8,int(cx)+9) if p[x,y][3] and p[x,y][0]-p[x,y][1]>45 and p[x,y][0]>130]
-  mx=round(sum(x for x,_ in reds)/len(reds));my=round(sum(y for _,y in reds)/len(reds))
-  skin=p[mx-5,my-3]
-  for y in range(my-2,my+4):
+  # 입 자리 = 원래 입의 '짙은 윤곽선 줄'. (붉은 점의 가운데로 찾으면 볼터치가 섞여 왼쪽 위로 밀렸음 — 2026-11-28)
+  dark=[(x,y) for y in range(t+36,t+43) for x in range(int(cx)-8,int(cx)+11)
+        if p[x,y][3] and sum(p[x,y][:3])<420 and p[x,y][0]>=p[x,y][1]>=p[x,y][2]]
+  top=min(y for _,y in dark);row=[x for x,y in dark if y==top]
+  mx=round((min(row)+max(row))/2);my=top+1          # my-1 = 윤곽선 줄
+  skin=p[mx-6,my-2]
+  for y in range(my-2,my+5):
     for x in range(mx-4,mx+5):p[x,y]=skin
   O,R,T=(126,69,53,255),(168,68,60,255),(232,137,122,255)
   rows={'half':['.OOOOO.','ORRRRRO','.OTTTO.','..OOO..'],
