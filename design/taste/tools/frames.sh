@@ -82,4 +82,31 @@ python3 $T src-guests.png guest5-back.png --box 145 902 292 1080 --scale 0.28 --
 python3 $T src-guests.png guest5-side.png --box 468 902 630 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
 python3 $T src-guests.png guest5-clap-0.png --box 817 901 973 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
 python3 $T src-guests.png guest5-clap-1.png --box 1165 901 1320 1078 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
+
+# 축하하러 온 손님 셋 — 흰 제비(하늘색 리본) · 치즈냥이 · 하얀 비숑. 칸 40×36, 기준점 = 발 가운데(20,34).
+# 크기: 제비 폭 ≈ 신랑 머리의 절반(0.155), 고양이·비숑 앉은 키 ≈ 26점(0.47)
+python3 $T src-bird.png pet-bird-perch.png --box 28 58 195 165 --scale 0.155 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-bird.png pet-bird-peck.png --box 254 75 417 165 --scale 0.155 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-bird.png pet-bird-fly-0.png --box 472 9 647 160 --scale 0.155 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-bird.png pet-bird-fly-1.png --box 696 63 871 206 --scale 0.155 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-sit-0.png --box 12 11 67 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-sit-1.png --box 92 11 148 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-sit-2.png --box 174 11 227 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-walk-0.png --box 3 97 76 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-walk-1.png --box 83 97 156 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-walk-2.png --box 160 96 238 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-walk-3.png --box 242 97 316 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-cat.png pet-cat-jump.png --box 15 158 65 225 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-sit-0.png --box 13 11 66 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-sit-1.png --box 93 11 146 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-sit-2.png --box 172 11 226 72 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-down-0.png --box 11 90 67 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-down-1.png --box 91 93 147 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-down-2.png --box 171 90 227 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-down-3.png --box 251 93 307 152 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-up-0.png --box 14 170 64 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-up-1.png --box 94 172 144 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-up-2.png --box 174 170 224 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-run-up-3.png --box 254 172 304 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+python3 $T src-dog.png pet-dog-jump.png --box 11 246 67 305 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
 python3 tools/stabilize.py   # 끓음 없애기 — 반드시 마지막에

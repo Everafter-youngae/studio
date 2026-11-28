@@ -271,6 +271,51 @@ function drawGuests(){for(let r=0;r<4;r++){
   const y0=RAIL[r]-3,y1=(r<3?RAIL[r+1]:PEW_END+2)-3;
   if(BG.naturalWidth){wx.drawImage(BG,0,y0,86,y1-y0,0,y0,86,y1-y0);wx.drawImage(BG,202,y0,86,y1-y0,202,y0,86,y1-y0)}}}
 
+
+/* ───────── 축하하러 온 손님 셋 (이스터에그) — 흰 제비(하늘색 리본) · 치즈냥이 · 하얀 비숑 ─────────
+   제비: 개식 선언 때 창 쪽에서 날아와 아치 꽃 위(170,70)에 앉음, 가끔 쫌
+   고양이: 축하 박수 때 오른쪽에서 걸어 들어와 신부 옆(214,212)에 앉아 꼬리
+   비숑: 박수 관문을 넘으면 아래 문에서 버진로드를 달려와 신랑 옆(92,214)에, 행진 때 두 사람을 따라 나감
+   누르면 폴짝 + 하트 + 합성 울음. 칸 40×36, 기준점(20,34). 움직임은 clock 기준(setTimeout 금지) */
+for(const n of ['bird-perch','bird-peck','bird-fly-0','bird-fly-1','cat-sit-0','cat-sit-1','cat-sit-2','cat-walk-0','cat-walk-1','cat-walk-2','cat-walk-3','cat-jump',
+  'dog-sit-0','dog-sit-1','dog-sit-2','dog-jump',...[0,1,2,3].flatMap(i=>[`dog-run-down-${i}`,`dog-run-up-${i}`])])IMG['pet-'+n]=img('pet-'+n);
+const PET_HOME={bird:{x:170,y:70},cat:{x:214,y:212},dog:{x:92,y:214}};
+const PETS={bird:{k:'bird'},cat:{k:'cat'},dog:{k:'dog'}};
+function petReset(){for(const p of Object.values(PETS))Object.assign(p,{on:false,goal:null,dist:0,jump:0,face:1,alpha:1,...PET_HOME[p.k]})}
+function petHome(k){Object.assign(PETS[k],{on:true,goal:null,jump:0,alpha:1,face:k==='cat'?-1:1,...PET_HOME[k]})}
+const petGo=(p,x,y,v,arc=0)=>new Promise(res=>{p.goal={x0:p.x,y0:p.y,x,y,v,arc,res,t:0,len:Math.hypot(x-p.x,y-p.y)||1};if(x!==p.x)p.face=x>p.x?1:-1});
+function petStep(p,dt){const g=p.goal;if(!g)return;const d=g.v*dt;g.t=Math.min(1,g.t+d/g.len);p.dist+=d;
+  p.x=g.x0+(g.x-g.x0)*g.t;p.y=g.y0+(g.y-g.y0)*g.t-g.arc*Math.sin(g.t*Math.PI);if(g.t>=1){p.x=g.x;p.y=g.y;p.goal=null;g.res()}}
+function petImg(p){const mv=!!p.goal,f=(n)=>IMG['pet-'+n];
+  if(p.k==='bird')return mv?f(`bird-fly-${(clock/110|0)%2}`):f(clock%3200<260?'bird-peck':'bird-perch');
+  if(p.jump>0)return f(p.k+'-jump');
+  if(p.k==='cat')return mv?f(`cat-walk-${Math.floor(p.dist/3)%4}`):f(clock%4100<300?'cat-sit-2':`cat-sit-${(clock/900|0)%2}`);
+  return mv?f(`dog-run-${p.goal.y<p.goal.y0-1?'up':'down'}-${Math.floor(p.dist/3)%4}`):f(`dog-sit-${[0,1,0,2][(clock/450|0)%4]}`)}
+const flipCache=new Map();
+function flipped(im){if(!im||!im.naturalWidth)return im;let c=flipCache.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.translate(im.width,0);x.scale(-1,1);x.drawImage(im,0,0);flipCache.set(im,c)}return c}
+function drawPet(p){if(!p.on)return;let im=petImg(p);
+  if(p.k==='bird'&&p.face<0)im=flipped(im);                  // 제비 그림은 오른쪽을 봄
+  if(p.k==='cat'&&p.goal&&p.face>0)im=flipped(im);           // 고양이 걷기 그림은 왼쪽을 봄
+  const j=p.jump>0?Math.round(Math.sin(p.jump/12*Math.PI)*6):0;if(p.jump>0)p.jump--;
+  wx.globalAlpha=p.alpha;if(p.k!=='bird'||!p.goal)shadow(Math.round(p.x),Math.round(p.y),7);put(im,p.x-20,p.y-34-j);wx.globalAlpha=1}
+function petSound(k){if(!AC||!bus)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=k==='bird'?9000:2400;
+  o.connect(f).connect(g).connect(bus);g.gain.setValueAtTime(.0001,t);
+  if(k==='bird'){o.type='sine';for(let i=0;i<2;i++){const s=t+i*.11;o.frequency.setValueAtTime(3000,s);o.frequency.exponentialRampToValueAtTime(4600,s+.06);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.05,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+.08)}o.start(t);o.stop(t+.25)}
+  else if(k==='cat'){o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(760,t+.18);o.frequency.linearRampToValueAtTime(470,t+.5);
+    const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=1.2;o.disconnect();o.connect(bp).connect(f);
+    g.gain.exponentialRampToValueAtTime(.06,t+.05);g.gain.setValueAtTime(.06,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.start(t);o.stop(t+.6)}
+  else{o.type='square';for(let i=0;i<2;i++){const s=t+i*.16;o.frequency.setValueAtTime(820,s);o.frequency.exponentialRampToValueAtTime(480,s+.09);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.045,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+.1)}o.start(t);o.stop(t+.35)}}
+function petPoke(p){p.jump=12;petSound(p.k);heartAt(p.x-3,p.y-30)}
+function petAt(e){const r=view.getBoundingClientRect(),sx=Math.max(0,Math.round((W-VW)/2)),sy=Math.max(0,Math.min(H-VH,Math.round(cam.y)));
+  const x=sx+(e.clientX-r.left)/r.width*VW,y=sy+(e.clientY-r.top)/r.height*VH;
+  return Object.values(PETS).find(p=>p.on&&Math.abs(x-p.x)<=12&&y<=p.y+3&&y>=p.y-30)}
+const petIn={
+  bird(me){const p=PETS.bird;Object.assign(p,{on:true,x:-16,y:30,face:1});petGo(p,PET_HOME.bird.x,PET_HOME.bird.y,70,18).then(()=>{if(me===run)petSound('bird')})},
+  cat(me){const p=PETS.cat;Object.assign(p,{on:true,x:W+18,y:PET_HOME.cat.y,face:-1});petGo(p,PET_HOME.cat.x,PET_HOME.cat.y,26).then(()=>{if(me===run){p.face=-1;petSound('cat')}})},
+  dog(me){const p=PETS.dog;Object.assign(p,{on:true,x:146,y:478,alpha:1});petGo(p,146,232,70).then(()=>me===run&&petGo(p,PET_HOME.dog.x,PET_HOME.dog.y,50)).then(()=>{if(me===run)petSound('dog')})},
+  march(me){const p=PETS.dog;if(!p.on)return;later(1200,()=>{if(me!==run)return;petGo(p,140,232,40).then(()=>me===run&&petGo(p,140,500,36))})}};
+petReset();
+
 /* ───────── 화면 ───────── */
 const view=document.getElementById('view'),vx=view.getContext('2d');
 const world=document.createElement('canvas');world.width=W;world.height=H;const wx=world.getContext('2d');
@@ -310,12 +355,17 @@ function frame(now){
   // ── 월드 그리기 (1점 = 1px) ──
   wx.imageSmoothingEnabled=false;wx.clearRect(0,0,W,H);put(BG,0,0);
   put(frameOf('mc'),ACT.mc.x-36,ACT.mc.y-93);put(LECT,24,148);put(LECT_FLOWER,37,142);   // 사회자 → 단상(고정 가림) → 단상 위 꽃병
+  for(const p of Object.values(PETS))petStep(p,dt);drawPet(PETS.bird);                // 아치 위 제비
   drawGuests();                                                                       // 하객과 벤치 등받이
   if(DOOR.k>0&&doorLight()){wx.globalAlpha=Math.min(1,DOOR.k*1.5);put(DOOR.lit,DOOR.FX,DOOR.FY);wx.globalAlpha=1}   // 문 안쪽 빛
+  if(COU.on&&PETS.dog.on&&PETS.dog.y<COU.y)drawPet(PETS.dog),PETS.dog._drawn=true;   // 두 사람보다 뒤(위)에 있는 비숑은 먼저
   if(COU.on){const yy=Math.round(COU.y);wx.globalAlpha=Math.max(0,Math.min(1,(500-COU.y)/22));
     shadow(COU.x,yy,40);put(IMG[`couple-walk-${COU.dir}-${Math.floor(COU.dist/(STRIDE/4))%4}`],COU.x-60,yy-93);wx.globalAlpha=1}
   for(const w of ['groom','bride'])if(!ACT[w].hide)shadow(Math.round(ACT[w].x),ACT[w].y,w==='bride'?24:18);
-  for(const w of ['groom','bride'])if(!ACT[w].hide)put(frameOf(w),ACT[w].x-36,ACT[w].y-93);
+  // 신랑·신부·고양이·비숑은 발끝 y 순서로 (비숑이 두 사람 뒤를 따를 때 앞뒤가 맞게)
+  const stage=[];for(const w of ['groom','bride'])if(!ACT[w].hide)stage.push([ACT[w].y,()=>put(frameOf(w),ACT[w].x-36,ACT[w].y-93)]);
+  for(const k of ['cat','dog'])if(PETS[k].on&&!PETS[k]._drawn)stage.push([PETS[k].y,()=>drawPet(PETS[k])]);PETS.dog._drawn=false;
+  stage.sort((a,b)=>a[0]-b[0]).forEach(s=>s[1]());
   put(DOOR.frame,DOOR.FX,DOOR.FY);                                                     // 문틀·문짝 — 늘 인물보다 앞
   if(DOOR.l.naturalWidth){const k=1-.82*DOOR.k,lw=Math.max(1,Math.round(DOOR.l.width*k)),rw=Math.max(1,Math.round(DOOR.r.width*k));
     wx.drawImage(DOOR.l,111,DOOR.FY,lw,DOOR.l.height);wx.drawImage(DOOR.r,178-rw,DOOR.FY,rw,DOOR.r.height)}
@@ -470,6 +520,7 @@ function finish(){live=false;const n=document.getElementById('clapNote');
 /* 기념사진 — 두 사람이 단상에 나란히 서고 불이 다 켜진 장면을 한 장으로.
    아이보리 종이 위에 예식장, 그 아래 두 분의 이름과 날짜. 이름은 이 기기 안에서만 그려지고 어디에도 보내지 않습니다. */
 function pose(){COU.on=false;COU.goal=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=0;parts=[];GUESTS.s='clap';
+  petHome('bird');petHome('cat');if(gateOk)petHome('dog');else PETS.dog.on=false;   // 기념사진에는 와 준 손님도 함께
   for(const [w,x] of [['groom',119],['bride',173]])Object.assign(ACT[w],{hide:false,pose:null,x});play('mc','idle');play('groom','wave');play('bride','wave');
   const cs=[C.banana,C.sky,C.ivory,C.skyL,C.pink];still=[];for(let i=0;i<W*.5;i++)still.push({x:Math.random()*W|0,y:Math.random()*H*.85|0,c:cs[i%5],w:1+(Math.random()*2|0)})}
 let photoFile=null,photoURL=null;
@@ -493,7 +544,7 @@ async function savePhoto(){if(!photoFile)return;
   const a=document.createElement('a');a.href=photoURL;a.download='everafter-simulation.png';document.body.appendChild(a);a.click();a.remove()}
 /* 처음 무대: 사회자만 단상 뒤에, 두 사람은 문 밖에서 기다림 — 개식 선언 뒤 문으로 함께 입장 */
 function prep(){parts=[];still=[];gate=null;gateOk=false;document.getElementById('banner').classList.remove('on');
-  COU.on=false;COU.goal=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=1;GUESTS.s='back';
+  COU.on=false;COU.goal=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=1;GUESTS.s='back';petReset();
   for(const w of ['groom','bride'])Object.assign(ACT[w],{hide:true,pose:null,x:w==='groom'?119:173});play('mc','idle')}
 /* ───────── 박수 관문 ───────── */
 let gate=null,gateOk=false;
@@ -503,12 +554,13 @@ function gateTap(){if(!gate||gate.done)return;if(gate.t0<0){gate.t0=clock;gS.tex
   for(let i=0;i<3;i++){const s=SEATS[Math.random()*SEATS.length|0];s.hop=10;heartAt(s.x-4,s.y-70)}   // 두드릴 때마다 하객 몇 명이 폴짝 + 하트
   if(gate.n%4===0){play('groom','wave');later(120,()=>play('bride','wave'))}   // 박수가 쌓이면 두 사람이 손을 흔들어 답함
   gN.textContent=`👏 ${Math.min(gate.n,GATE_N)} / ${GATE_N}`;if(gate.n>=GATE_N)gate.end(true)}
-frameEl.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(!gate||gate.done)return;e.preventDefault();gateTap()});
+frameEl.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const p=petAt(e);if(p)petPoke(p);   // 동물을 누르면 폴짝
+  if(!gate||gate.done)return;e.preventDefault();gateTap()});
 addEventListener('keydown',e=>{if(e.code==='Space'&&gate&&!gate.done){e.preventDefault();gateTap()}});
 const SCENE={
   /* 개식 선언 → 두 사람이 아래 문으로 함께 입장 → 무대에서 돌아서 인사 */
   async open(st){
-    await st(wait(700));document.getElementById('banner').classList.add('on');ambLvl=.17;ambTo(ambLvl,2);await st(wait(500));
+    await st(wait(700));document.getElementById('banner').classList.add('on');petIn.bird(run);ambLvl=.17;ambTo(ambLvl,2);await st(wait(500));
     await st(say('open'));
     play('mc','intro');MUSIC.bride();COU.on=true;COU.dir='up';COU.y=476;COU.dist=0;GUESTS.s='turn';   // 하객이 버진로드 쪽으로 고개를 돌림
     await st(doorTo(1));await st(walkTo(232,30));doorTo(0);await st(walkTo(202,20));
@@ -516,16 +568,16 @@ const SCENE={
   /* 축하 박수 — 관문: 6초 안에 12번이면 행진까지 */
   async clap(st){const who=document.getElementById('who');who.textContent='안내 · 박수를 보내 주세요';
     gate={n:0,t0:-1,done:false};gN.textContent=`👏 0 / ${GATE_N}`;gS.textContent='화면을 톡톡 두드려 주세요';gBar.style.width='100%';gateEl.hidden=false;frameEl.classList.add('tap');
-    play('mc','intro');GUESTS.s='clap';claps(9,.45);hearts(8);type('두 분께 축하의 박수를! 화면을 톡톡 두드려 주세요.');
+    play('mc','intro');GUESTS.s='clap';petIn.cat(run);claps(9,.45);hearts(8);type('두 분께 축하의 박수를! 화면을 톡톡 두드려 주세요.');
     const g0=clock;
     gateOk=await st(new Promise(res=>{gate.end=v=>{if(gate.done)return;gate.done=true;res(v)};
       const chk=()=>{if(!gate||gate.done)return;if((gate.t0<0&&clock-g0>9000)||(gate.t0>=0&&clock-gate.t0>GATE_MS))gate.end(false);else later(100,chk)};chk()}));
     gateEl.hidden=true;frameEl.classList.remove('tap');
-    if(gateOk){chime([1319,1568,2093]);claps(3,1);hearts(18);confetti(80);play('groom','bow');play('bride','bow');await st(type('박수가 단상까지 닿았어요. 고맙습니다!'));await st(wait(1400))}
+    if(gateOk){chime([1319,1568,2093]);petIn.dog(run);claps(3,1);hearts(18);confetti(80);play('groom','bow');play('bride','bow');await st(type('박수가 단상까지 닿았어요. 고맙습니다!'));await st(wait(1400))}
     else{await st(type('박수가 조금 모자랐어요. 다시 보기로 한 번 더 해 보세요!'));await st(wait(1600))}
     play('mc','idle');GUESTS.s='back';who.textContent='사회자 · EVERAFTER'},
   /* 행진 — 두 사람이 웃으며 내려와, 문이 열리고 나감 */
-  async march(st){await st(say('march'));play('mc','intro');MUSIC.march();confetti(Math.round(W*1.2));claps(12);hearts(24);ambLvl=.32;ambTo(ambLvl,2);
+  async march(st){await st(say('march'));petIn.march(run);play('mc','intro');MUSIC.march();confetti(Math.round(W*1.2));claps(12);hearts(24);ambLvl=.32;ambTo(ambLvl,2);
     for(const w of ['groom','bride'])ACT[w].hide=true;COU.on=true;COU.dir='down';COU.y=202;COU.dist=0;GUESTS.s='turn';
     await st(walkTo(400,42));await st(doorTo(1));await st(walkTo(500,36));COU.on=false;await st(doorTo(0));await st(wait(600))}
 };
