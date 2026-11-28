@@ -49,8 +49,11 @@ const SEQ={
   idle:{loop:true, f:w=>[[w+'-idle-0',600],[w+'-idle-1',600]]},
   talk:{loop:true, f:w=>[[w+'-talk-0',180],[w+'-talk-1',180]]},
   bow: {loop:false,f:w=>[[w+'-bow-0',120],[w+'-bow-1',150],[w+'-bow-2',700],[w+'-bow-1',150],[w+'-bow-0',120]]},
-  clap:{loop:true, f:w=>[[w+'-clap-0',140],[w+'-clap-1',140]]}};
-const IMG={};for(const w of ['mc','groom','bride'])for(const k of ['idle-0','idle-1','bow-0','bow-1','bow-2','clap-0','clap-1',...(w==='mc'?['talk-0','talk-1']:[])])IMG[w+'-'+k]=load(w+'-'+k+'.png');
+  clap:{loop:true, f:w=>[[w+'-clap-0',140],[w+'-clap-1',140]]},
+  /* 축하: 신랑·신부는 손 흔들기, 사회자는 손을 펼쳐 소개. (GPT '박수' 칸은 손이 안 보여 쓰지 않음) */
+  wave:{loop:true, f:w=>[[w+'-wave-0',320],[w+'-wave-1',480]]},
+  intro:{loop:true,f:w=>[[w+'-intro',1000]]}};
+const IMG={};for(const w of ['mc','groom','bride'])for(const k of ['idle-0','idle-1','bow-0','bow-1','bow-2','clap-0','clap-1',...(w==='mc'?['talk-0','talk-1','intro']:['wave-0','wave-1'])])IMG[w+'-'+k]=load(w+'-'+k+'.png');
 /* 사회자는 단상 뒤(고정 가림), 신랑·신부는 무대 가운데 — 간격 54점 */
 const ACT={mc:{x:58,y:181,s:'idle',t0:0},groom:{x:119,y:202,s:'idle',t0:300},bride:{x:173,y:202,s:'idle',t0:0}};
 function play(w,s){ACT[w].s=s;ACT[w].t0=performance.now()}
@@ -58,9 +61,22 @@ function play(w,s){ACT[w].s=s;ACT[w].t0=performance.now()}
    두 사람이 손잡고 걷는 동안은 신랑·신부 각자를 숨기고 두 사람 칸(120×96, 기준점 60,93) 하나로 그림 */
 for(const d of ['down','up'])for(let i=0;i<4;i++)IMG[`couple-walk-${d}-${i}`]=load(`couple-walk-${d}-${i}.png`);
 const STRIDE=15,DOOR_Y=478,COU={on:false,x:146,y:202,dir:'down',dist:0,goal:null};
-const walkTo=(y1,v)=>new Promise(res=>{COU.goal={y1,v,res}});
+const walkTo=(y1,v)=>new Promise(res=>{COU.goal={y0:COU.y,y1,v,res}});
+for(const w of ['groom','bride'])IMG[w+'-back']=load(w+'-walk-up-1.png');   // 무대에서 돌아서기 전 뒷모습
+/* ── 아래쪽 문 — 앞쪽 벽이라 인물보다 '앞'(고정 가림). 문짝은 경첩 쪽으로 접히며 열림 ──
+   문짝 x 111~177, 꼭대기 y 411, 문턱 474. 열림 정도 door.k: 0(닫힘)~1(열림) */
+const DOOR={frame:load('door-frame.png'),l:load('door-leaf-l.png'),r:load('door-leaf-r.png'),mask:load('door-opening-mask.png'),k:0,to:0,lit:null,FX:92,FY:396};
+const doorTo=k=>new Promise(res=>{DOOR.to=k;DOOR.res=res});
+function doorLight(){if(DOOR.lit||!DOOR.mask.naturalWidth)return DOOR.lit;const c=document.createElement('canvas');c.width=DOOR.mask.width;c.height=DOOR.mask.height;const g=c.getContext('2d');
+  g.drawImage(DOOR.mask,0,0);const d=g.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const on=d.data[i]>128;d.data[i]=255;d.data[i+1]=244;d.data[i+2]=214;d.data[i+3]=on?255:0}
+  g.putImageData(d,0,0);return DOOR.lit=c}
+/* 무대 도착: 뒷모습(두 사람 칸 안의 자리) → 돌아섬 → 천천히 54점 간격으로 */
+const SLIDE={on:false};
+function arrive(){const t=performance.now();
+  ACT.groom.x=121;ACT.bride.x=171;ACT.groom.pose='back';ACT.bride.pose='back';
+  setTimeout(()=>{ACT.groom.pose=ACT.bride.pose=null;all('idle');Object.assign(SLIDE,{on:true,t0:performance.now(),dur:450})},220)}
 const cam={y:0};let lastT=0;
-function frameOf(w,now){const a=ACT[w],q=SEQ[a.s].f(w),tot=q.reduce((t,f)=>t+f[1],0);let t=now-a.t0;
+function frameOf(w,now){if(ACT[w].pose)return IMG[w+'-'+ACT[w].pose];const a=ACT[w],q=SEQ[a.s].f(w),tot=q.reduce((t,f)=>t+f[1],0);let t=now-a.t0;
   if(!SEQ[a.s].loop&&t>=tot){a.s='idle';a.t0=now;return frameOf(w,now)}t%=tot;for(const [n,ms] of q){if(t<ms)return IMG[n];t-=ms}return IMG[q[0][0]]}
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
@@ -78,19 +94,28 @@ function layout(){if(!img.naturalWidth)return;
       at(LECT,24,148);
       x.fillStyle='rgba(120,70,40,.16)';   // 발밑 그림자 — 점 단위 타원(가로 반지름 rx, 세로 3점)
       const shadow=(cx,cy,rx)=>{for(let j=-1;j<=1;j++){const hw=Math.round(rx*Math.sqrt(1-(j/2)**2));x.fillRect((cx-hw-sx)*D,(cy+j-sy)*D,hw*2*D,D)}};
-      if(COU.on){const yy=Math.round(COU.y);x.globalAlpha=Math.max(0,Math.min(1,(DOOR_Y-COU.y)/16));   // 아래 문 근처에서 나타나고 사라짐
+      // 문 안쪽 빛(열렸을 때) — 문틀·문짝보다 뒤, 인물보다도 뒤
+      if(DOOR.k>0&&doorLight()){x.globalAlpha=Math.min(1,DOOR.k*1.5);at(DOOR.lit,DOOR.FX,DOOR.FY);x.globalAlpha=1}
+      if(COU.on){const yy=Math.round(COU.y);x.globalAlpha=Math.max(0,Math.min(1,(500-COU.y)/22));   // 문턱을 넘어 나가면 서서히 사라짐
         shadow(COU.x,yy,40);at(IMG[`couple-walk-${COU.dir}-${Math.floor(COU.dist/(STRIDE/4))%4}`],COU.x-60,yy-93);x.globalAlpha=1}
       else{for(const c of [ACT.groom,ACT.bride])shadow(c.x,c.y,c===ACT.bride?24:18);
-        for(const w of ['groom','bride'])at(frameOf(w,now),ACT[w].x-CELL.ax,ACT[w].y-CELL.ay)}}};   // 신랑은 숨쉬기 박자를 300ms 어긋나게                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
+        for(const w of ['groom','bride'])at(frameOf(w,now),Math.round(ACT[w].x)-CELL.ax,ACT[w].y-CELL.ay)}
+      // 문틀과 문짝 — 늘 인물보다 앞. 문짝은 열린 만큼 경첩 쪽으로 좁아짐
+      at(DOOR.frame,DOOR.FX,DOOR.FY);
+      if(DOOR.l.naturalWidth){const k=1-.82*DOOR.k,lw=Math.max(1,Math.round(DOOR.l.width*k)),rw=Math.max(1,Math.round(DOOR.r.width*k));
+        x.drawImage(DOOR.l,(111-sx)*D,(DOOR.FY-sy)*D,lw*D,DOOR.l.height*D);x.drawImage(DOOR.r,(178-rw-sx)*D,(DOOR.FY-sy)*D,rw*D,DOOR.r.height*D)}}};   // 신랑은 숨쉬기 박자를 300ms 어긋나게                                     // 그 위에 단상 — 고정 가림 (규격서 §4)
   paint();window.__paint=paint;
   dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
   // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
   const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);if(LAYERS){if(FACE.naturalWidth)fx.drawImage(FACE,0,1)}else fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
   document.getElementById('info').textContent=`${innerWidth}×${innerHeight} ×${dpr}  월드 ${WW}점  점 하나=${D}×${D}기기px(${S.toFixed(2)}CSSpx)  보이는 ${vw}×${vh}  잘린 가로 ${WORLD.w-vw}`;
 }
-img.onload=layout;for(const i of [LECT,FACE,...Object.values(IMG)])i.onload=layout;
+img.onload=layout;for(const i of [LECT,FACE,...Object.values(IMG),DOOR.frame,DOOR.l,DOOR.r,DOOR.mask])i.onload=layout;
 (function tick(t){requestAnimationFrame(tick);const dt=lastT?Math.min(.1,(t-lastT)/1000):0;lastT=t;
-  if(COU.goal){const g=COU.goal,dy=Math.sign(g.y1-COU.y)*g.v*dt;if(Math.abs(g.y1-COU.y)<=Math.abs(dy)){COU.dist+=Math.abs(g.y1-COU.y);COU.y=g.y1;COU.goal=null;g.res()}else{COU.y+=dy;COU.dist+=Math.abs(dy)}}
+  if(DOOR.k!==DOOR.to){const st=dt/.55;DOOR.k=DOOR.to>DOOR.k?Math.min(DOOR.to,DOOR.k+st):Math.max(DOOR.to,DOOR.k-st);if(DOOR.k===DOOR.to&&DOOR.res){const r=DOOR.res;DOOR.res=null;r()}}
+  if(SLIDE.on){const q=Math.min(1,(performance.now()-SLIDE.t0)/SLIDE.dur),e=q<.5?2*q*q:1-2*(1-q)*(1-q);ACT.groom.x=121-2*e;ACT.bride.x=171+2*e;if(q>=1)SLIDE.on=false}
+  // 걷기: 출발 10점 동안 서서히 빨라지고, 도착 10점 전부터 서서히 느려짐 (규격서 §7 — 프레임은 걸은 거리로 넘기므로 발은 그대로 맞음)
+  if(COU.goal){const g=COU.goal,ease=Math.min(1,.3+Math.abs(COU.y-g.y0)/10*.7,.3+Math.abs(g.y1-COU.y)/10*.7),dy=Math.sign(g.y1-COU.y)*g.v*ease*dt;if(Math.abs(g.y1-COU.y)<=Math.abs(dy)){COU.dist+=Math.abs(g.y1-COU.y);COU.y=g.y1;COU.goal=null;g.res()}else{COU.y+=dy;COU.dist+=Math.abs(dy)}}
   // 카메라: 입장(↑)은 두 사람 발이 화면 70% 높이, 행진(↓)은 40% 높이에 오게 부드럽게 따라감. 평소엔 맨 위(무대)
   const vh=window.__vh||WORLD.h,tgt=COU.on?COU.y-(COU.dir==='up'?.7:.4)*vh:0;cam.y+=(Math.max(0,Math.min(WORLD.h-vh,tgt))-cam.y)*Math.min(1,dt*4);
   if(LAYERS&&window.__paint)window.__paint()})();
@@ -99,11 +124,14 @@ const ui=document.createElement('div');ui.id='ctl';document.body.appendChild(ui)
 const B=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;ui.appendChild(b)};
 const all=s=>{for(const w in ACT)play(w,s)};
 B('대기',()=>all('idle'));B('사회자 말하기',()=>{all('idle');play('mc','talk')});B('신랑·신부 인사',()=>{play('mc','idle');play('groom','bow');setTimeout(()=>play('bride','bow'),120)});
-B('다 같이 박수',()=>all('clap'));
-B('입장 ▶',async()=>{all('idle');COU.on=true;COU.dir='up';COU.y=DOOR_Y;COU.dist=0;cam.y=WORLD.h;   // 아래 문에서 시작
-  await walkTo(232,30);await walkTo(202,20);   // 버진로드 30점/초, 무대 계단은 조금 천천히
-  COU.on=false;setTimeout(()=>{play('groom','bow');play('bride','bow')},400)});   // 무대에서 돌아서 인사
-B('행진 ▶',async()=>{all('clap');play('groom','idle');play('bride','idle');COU.on=true;COU.dir='down';COU.y=202;COU.dist=0;
-  await walkTo(DOOR_Y,42);setTimeout(()=>{COU.on=false;all('idle')},800)});
-B('순서대로 ▶',()=>{all('idle');play('mc','talk');setTimeout(()=>{play('mc','idle');play('groom','bow');play('bride','bow')},2600);setTimeout(()=>all('clap'),4200);setTimeout(()=>all('idle'),7200)});addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
+const cheer=()=>{play('mc','intro');play('groom','wave');setTimeout(()=>play('bride','wave'),160)};
+B('축하 (손 흔들기)',cheer);
+B('입장 ▶',async()=>{all('idle');COU.on=true;COU.dir='up';COU.y=476;COU.dist=0;cam.y=WORLD.h;   // 문 바로 안쪽(문틀에 하반신이 가려짐)
+  await doorTo(1);                              // 문이 먼저 열리고
+  await walkTo(232,30);doorTo(0);await walkTo(202,20);   // 버진로드 30점/초 — 문은 뒤에서 닫힘, 무대 계단은 천천히
+  COU.on=false;arrive();setTimeout(()=>{play('groom','bow');play('bride','bow')},1000)});   // 돌아서서 벌어진 뒤 인사
+B('행진 ▶',async()=>{play('mc','intro');COU.on=true;COU.dir='down';COU.y=202;COU.dist=0;
+  await walkTo(400,42);await doorTo(1);await walkTo(500,36);   // 문 앞에서 문이 열리고, 문턱을 넘어 나감
+  COU.on=false;await doorTo(0);ACT.groom.x=119;ACT.bride.x=173;setTimeout(()=>all('idle'),400)});
+B('순서대로 ▶',()=>{all('idle');play('mc','talk');setTimeout(()=>{play('mc','idle');play('groom','bow');play('bride','bow')},2600);setTimeout(cheer,4200);setTimeout(()=>all('idle'),7200)});addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 </script></body></html>
