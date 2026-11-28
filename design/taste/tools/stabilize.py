@@ -93,7 +93,10 @@ for n in ['mc-bow-0','mc-bow-1','mc-bow-2']:warm_eyes(L(n),geo(L(n))[0]).save(n+
 for w in ['groom','bride']:
   b=L(w+'-idle-0');H=HEAD_H[w]
   breathe(b,H).save(w+'-idle-1.png')
-  for n in [w+'-wave-0',w+'-wave-1']+[f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
+  for n in [f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
+  # 손 흔들기: 손이 얼굴 옆까지 올라오므로 원래 머리를 비우지 않고 기준 머리를 위에 덮음(비우면 손이 지워짐)
+  for n in [w+'-wave-0',w+'-wave-1']:plant(b,H,L(n),clear=0 if w=='bride' else .8).save(n+'.png')
+  b.save(w+'-bow-0.png') if w=='bride' else None   # 신부 인사 첫 장 = 대기 얼굴(시작할 때 얼굴이 바뀌지 않게)
   up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
   for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')
 # ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰), 뒷모습은 1번 프레임 머리로 통일

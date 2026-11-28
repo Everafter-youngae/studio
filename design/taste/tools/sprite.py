@@ -18,7 +18,14 @@ o=a.parse_args()
 src=Image.open(o.src);pre=None
 if src.mode in ('RGBA','LA','P'):   # 이미 바탕을 지운 PNG: 그 투명 정보를 그대로 믿음(다시 지우지 않음).
   src=src.convert('RGBA')           # 면사포처럼 윤곽이 연한 곳은 '밝은 색 지우기'가 안으로 번지기 때문.
-  if src.getextrema()[3][0]==0:pre=src.crop(tuple(o.box)).split()[3]
+  # 바탕을 지운 도구가 남긴 빨간 테두리 자국: 투명과 맞닿은 선명한 빨간 점을 바깥부터 세 겹까지 지움(입 안의 빨강은 투명과 닿지 않아 남음)
+  sp_=src.load();SW,SH=src.size
+  for _ in range(3):
+    kill=[(x,y) for y in range(SH) for x in range(SW) if sp_[x,y][3] and sp_[x,y][0]>190 and sp_[x,y][1]<110 and sp_[x,y][2]<110
+          and any(not(0<=i<SW and 0<=j<SH) or sp_[i,j][3]==0 for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)))]
+    for x,y in kill:sp_[x,y]=(0,0,0,0)
+    if not kill:break
+  if src.getextrema()[3][0]==0:pre=src.crop(tuple(o.box)).split()[3].point(lambda v:255 if v>=128 else 0)   # 거의 투명한 점(바탕 찌꺼기)은 바탕으로
   base=Image.new('RGB',src.size,(251,246,238));base.paste(src,mask=src.split()[3]);src=base
 im=src.convert('RGB').crop(tuple(o.box));W,H=im.size;px=im.load()
 bg=[[False]*W for _ in range(H)];q=deque()
