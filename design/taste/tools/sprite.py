@@ -61,6 +61,24 @@ for x,y in edge:
   base=inner[0] if inner else OL
   sp[x,y]=tuple(round(base[k]*.38+OL[k]*.62) for k in range(3))+(255,)
 print('edge pixels darkened',len(edge))
+# 윤곽선 색 통일: 바깥 두 겹에서 '윤곽선 노릇을 하는' 점(어둡거나 무채색이거나 푸른 점)을
+# 밝기는 그대로, 따뜻한 짙은 갈색 계열로. GPT 는 윤곽을 남색(신부)·회색·순검정으로 그리기도 해서
+# 따뜻한 바닥 위에서 인물 둘레가 차갑게 보임 (2026-11-28).
+RAMP=[(26,16,16),(48,30,28),(72,46,40),(100,66,56),(134,94,78)]
+lum=lambda c:0.299*c[0]+0.587*c[1]+0.114*c[2]
+def ring(pts):
+  out=set()
+  for x,y in pts:
+    for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+      if 0<=i<w and 0<=j<h and sp[i,j][3] and (i,j) not in pts:out.add((i,j))
+  return out
+r1={(x,y) for y in range(h) for x in range(w) if sp[x,y][3] and any(not(0<=i<w and 0<=j<h) or sp[i,j][3]==0 for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)))}
+r2=ring(r1);warm=0
+for x,y in r1|r2:
+  c=sp[x,y][:3];L=lum(c);mx,mn=max(c),min(c);sat=(mx-mn)/max(mx,1)
+  if L<150 and (c[2]>c[0] or sat<0.22):
+    t=RAMP[min(len(RAMP)-1,int(L/150*len(RAMP)))];sp[x,y]=t+(255,);warm+=1
+print('outline pixels warmed',warm)
 rgb=Image.new('RGB',(w,h),(255,0,255));rgb.paste(sm,mask=sm.split()[3])
 qd=rgb.quantize(colors=o.colors+1,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert('RGB')
 out=Image.new('RGBA',(w,h),(0,0,0,0));op=out.load();qp=qd.load();ap=sm.load()
