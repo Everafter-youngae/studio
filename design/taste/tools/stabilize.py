@@ -103,6 +103,20 @@ for w in ['groom','bride']:
   for n in [f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
   # 손 흔들기는 신랑·신부 모두 기준 얼굴과 같은 시트의 그림이라 원본 그대로(덮어씌우면 목·나비넥타이 쪽에 이음매가 생겼음)
   b.save(w+'-bow-0.png')                                 # 인사 첫 장 = 기준 얼굴
+  if w=='groom':
+    # 손 든 장면은 원본이 윙크 — '눈을 감는 건지 윙크인지' 헷갈려서, 기준 얼굴(두 눈 뜬 미소)을 턱까지만 덮음
+    plant(b,44,L('groom-wave-1')).save('groom-wave-1.png')
+    # 인사 2번째 장: 원본이 한쪽 눈만 감겨 있어 무서워 보임 → 감은 왼눈을 좌우로 뒤집어 오른눈 자리에(고개가 기울어 2점 위)
+    im=L('groom-bow-1');p=im.load();sk=p[36,50]
+    for y in range(38,48):
+      for x in range(38,50):
+        c=p[x,y]
+        if c[3] and .299*c[0]+.587*c[1]+.114*c[2]<175:p[x,y]=sk
+    for y in range(41,48):
+      for x in range(21,32):
+        c=p[x,y]
+        if c[3] and .299*c[0]+.587*c[1]+.114*c[2]<175:p[70-x,y-2]=c
+    im.save('groom-bow-1.png')
   up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
   for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')
 # ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰)

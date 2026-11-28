@@ -19,7 +19,7 @@ f $C bride-idle-0.png  28 860 118 985 $BK;  f $C bride-idle-1.png 118 860 205 98
 f $C bride-clap-0.png 440 858 520 985 $BK;  f $C bride-clap-1.png 515 858 595 985 $BK
 # 축하: 신랑·신부는 손 흔들기(손 내린 미소 → 손 든 윙크), 사회자는 소개(손을 펼쳐 두 사람을 가리킴).
 # GPT 의 '박수' 칸은 두 장 모두 손을 모은 채라 손이 안 보이는 박수가 됐음(사회자는 마이크를 쥔 채, 신부는 부케) — 쓰지 않음.
-python3 $T $C groom-wave-0.png --box 870 340 930 455 --scale $GK --colors 64 | tail -1
+python3 $T $C groom-wave-0.png --box 850 340 955 455 --scale $GK --colors 64 | tail -1
 python3 $T $C groom-wave-1.png --box 965 340 1062 455 --scale $GK --colors 64 | tail -1
 python3 $T $M mc-intro.png --box 702 836 822 983 --scale $MK --colors 64 | tail -1
 
