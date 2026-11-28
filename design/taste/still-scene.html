@@ -33,7 +33,7 @@ html,body{height:100%;background:var(--night);overflow:hidden}
    보이는 영역 = min(192, 가용 폭/S) × min(320, 가용 높이/S). 카메라는 그 안에서 장면별 목표를 따라감. */
 /* ?w=192|288|384 — 같은 그림을 세 가지 점 밀도로. 배율은 '기기 픽셀' 기준 정수:
    점 하나 = 정확히 N×N 기기 픽셀. CSS 로는 1.33배처럼 소수여도 화면에서는 고르게 떨어짐. */
-const WW=+(new URLSearchParams(location.search).get('w')||192),K=WW/192;
+const WW=+(new URLSearchParams(location.search).get('w')||288),K=WW/192;
 const WORLD={w:WW,h:Math.round(320*K)},SAFE_W=Math.round(176*K),STAGE_H=Math.round(180*K);
 const CAM_STAGE={x:WW/2,y:0};
 const img=new Image();img.src=WW===192?'still-world.png':`still-world-${WW}.png`;
