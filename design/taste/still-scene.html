@@ -43,7 +43,7 @@ const img=load(LAYERS?'bg-world.png':WW===192?'still-world.png':`still-world-${W
 const MC=[load('mc-idle-0.png'),load('mc-idle-1.png')],LECT=load('lectern-front.png'),FACE=load('mc-face.png');
 const MC_FOOT={x:58,y:181},CELL={w:72,h:96,ax:36,ay:93};let mcFrame=0;
 /* 신랑·신부 — 무대 가운데, 버진로드 양쪽. 발끝 깊이는 단상 아래 끝과 같게 */
-const COUPLE=[{f:[load('groom-idle-0.png'),load('groom-idle-1.png')],x:125,y:202,ph:1},{f:[load('bride-idle-0.png'),load('bride-idle-1.png')],x:167,y:202,ph:0}];
+const COUPLE=[{f:[load('groom-idle-0.png'),load('groom-idle-1.png')],x:119,y:202,ph:1},{f:[load('bride-idle-0.png'),load('bride-idle-1.png')],x:173,y:202,ph:0}];
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
   const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
