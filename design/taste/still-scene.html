@@ -31,21 +31,24 @@ html,body{height:100%;background:var(--night);overflow:hidden}
    176 = 반드시 보여야 하는 가로 폭(월드 192 중 좌우 8점씩은 잘려도 되는 여백),
    180 = 무대 카메라에서 반드시 보여야 하는 세로(아치 꼭대기 ~ 무대 앞 계단).
    보이는 영역 = min(192, 가용 폭/S) × min(320, 가용 높이/S). 카메라는 그 안에서 장면별 목표를 따라감. */
-const WORLD={w:192,h:320},SAFE_W=176,STAGE_H=180;
-const CAM_STAGE={x:96,y:0};   // 무대 장면: 가로 가운데, 맨 위부터
-const img=new Image();img.src='still-world.png';
+/* ?w=192|288|384 — 같은 그림을 세 가지 점 밀도로. 배율은 '기기 픽셀' 기준 정수:
+   점 하나 = 정확히 N×N 기기 픽셀. CSS 로는 1.33배처럼 소수여도 화면에서는 고르게 떨어짐. */
+const WW=+(new URLSearchParams(location.search).get('w')||192),K=WW/192;
+const WORLD={w:WW,h:Math.round(320*K)},SAFE_W=Math.round(176*K),STAGE_H=Math.round(180*K);
+const CAM_STAGE={x:WW/2,y:0};
+const img=new Image();img.src=WW===192?'still-world.png':`still-world-${WW}.png`;
 function layout(){if(!img.naturalWidth)return;
   const steps=document.getElementById('steps'),dlg=document.getElementById('dlg');
   const availW=innerWidth,uiH=steps.offsetHeight+dlg.offsetHeight+28,availH=innerHeight-uiH;
-  const S=Math.max(1,Math.min(4,Math.floor(availW/SAFE_W),Math.floor(availH/STAGE_H)));
-  const vw=Math.min(WORLD.w,Math.floor(availW/S)),vh=Math.min(WORLD.h,Math.floor(availH/S));
-  const v=document.getElementById('view');v.width=vw;v.height=vh;v.style.width=vw*S+'px';v.style.height=vh*S+'px';
+  const dpr=window.devicePixelRatio||1,D=Math.max(1,Math.min(12,Math.floor(availW*dpr/SAFE_W),Math.floor(availH*dpr/STAGE_H)));   // 점 하나 = D×D 기기 픽셀
+  const S=D/dpr,vw=Math.min(WORLD.w,Math.floor(availW/S)),vh=Math.min(WORLD.h,Math.floor(availH/S));
+  const v=document.getElementById('view');v.width=vw*D;v.height=vh*D;v.style.width=vw*D/dpr+'px';v.style.height=vh*D/dpr+'px';
   const sx=Math.max(0,Math.min(WORLD.w-vw,Math.round(CAM_STAGE.x-vw/2))),sy=Math.max(0,Math.min(WORLD.h-vh,CAM_STAGE.y));
-  const x=v.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,sx,sy,vw,vh,0,0,vw,vh);
+  const x=v.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,sx,sy,vw,vh,0,0,vw*D,vh*D);
   dlg.style.width=Math.min(vw*S,innerWidth-16)+'px';
   // 대사 상자 얼굴 — 같은 장면에서 사회자 얼굴을 36×36 점으로
-  const f=document.getElementById('face');f.style.width=f.style.height=36*(S>=3?3:2)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);fx.drawImage(img,11,64,36,36,0,0,36,36);
-  document.getElementById('info').textContent=`${innerWidth}×${innerHeight}  S=${S}  보이는 영역 ${vw}×${vh}점  잘린 가로 ${WORLD.w-vw}점`;
+  const f=document.getElementById('face');f.style.width=f.style.height=(innerWidth>=900?108:72)+'px';const fx=f.getContext('2d');fx.imageSmoothingEnabled=false;fx.clearRect(0,0,36,36);fx.drawImage(img,11*K,64*K,36*K,36*K,0,0,36,36);
+  document.getElementById('info').textContent=`${innerWidth}×${innerHeight} ×${dpr}  월드 ${WW}점  점 하나=${D}×${D}기기px(${S.toFixed(2)}CSSpx)  보이는 ${vw}×${vh}  잘린 가로 ${WORLD.w-vw}`;
 }
 img.onload=layout;addEventListener('resize',layout);document.fonts&&document.fonts.ready.then(layout);
 </script></body></html>
