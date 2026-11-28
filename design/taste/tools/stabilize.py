@@ -90,8 +90,9 @@ def breathe(im,H):
 mc=warm_eyes(L('mc-idle-0'),geo(L('mc-idle-0'))[0]);mc.save('mc-idle-0.png')
 breathe(mc,HEAD_H['mc']).save('mc-idle-1.png')
 mouth(mc,'open').save('mc-talk-0.png');mouth(mc,'half').save('mc-talk-1.png')
-plant(mc,HEAD_H['mc'],L('mc-intro')).save('mc-intro.png')
-for n in ['mc-bow-0','mc-bow-1','mc-bow-2']:warm_eyes(L(n),geo(L(n))[0]).save(n+'.png')
+plant(mc,44,L('mc-intro')).save('mc-intro.png')   # 턱까지만 — 목까지(50줄) 옮기면 기준 그림의 마이크가 따라와 턱 옆에 떠 있었음
+mc.save('mc-bow-0.png')                              # 인사 첫 장 = 기준 얼굴(인사가 시작될 때 얼굴이 바뀌지 않게)
+for n in ['mc-bow-1','mc-bow-2']:warm_eyes(L(n),geo(L(n))[0]).save(n+'.png')
 # ── 신랑·신부 ── 대기 0번 머리를 손 흔들기·걷기에
 # 신부 기준 얼굴 = 새로 받은 정면 인사 그림의 첫 장(손 흔들기·인사와 같은 그림이라 그 둘은 원본 그대로 이어짐).
 # 처음 시트의 대기 얼굴을 손 흔들기에 덮어씌우면 얼굴 크기·면사포·목선이 달라 목과 몸통 사이에 이음매가 생겼음(2026-11-28)
@@ -100,8 +101,8 @@ for w in ['groom','bride']:
   b=L(w+'-idle-0');H=HEAD_H[w]
   breathe(b,H).save(w+'-idle-1.png')
   for n in [f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
-  if w=='groom':
-    for n in [w+'-wave-0',w+'-wave-1']:plant(b,H,L(n)).save(n+'.png')   # 신부 손 흔들기는 기준 얼굴과 같은 그림이라 원본 그대로
+  # 손 흔들기는 신랑·신부 모두 기준 얼굴과 같은 시트의 그림이라 원본 그대로(덮어씌우면 목·나비넥타이 쪽에 이음매가 생겼음)
+  b.save(w+'-bow-0.png')                                 # 인사 첫 장 = 기준 얼굴
   up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
   for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')
 # ── 손잡고 걷는 두 사람 ── 정면(행진)에는 각자의 대기 머리를(크기 맞춰)

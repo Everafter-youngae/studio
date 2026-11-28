@@ -227,7 +227,7 @@ const SEQ={
   idle: {loop:true, f:w=>[[w+'-idle-0',600],[w+'-idle-1',600]]},            // 한 장 + 머리·어깨 1점 숨쉬기 (tools/stabilize.py)
   talk: {loop:true, f:w=>[[w+'-talk-1',110],[w+'-talk-0',150],[w+'-talk-1',110],[w+'-idle-0',130]]},   // 같은 얼굴에 입만: 반쯤 → 열림 → 반쯤 → 닫힘
   bow:  {loop:false,f:w=>[[w+'-bow-0',120],[w+'-bow-1',150],[w+'-bow-2',700],[w+'-bow-1',150],[w+'-bow-0',120]]},
-  wave: {loop:true, f:w=>[[w+'-wave-0',320],[w+'-wave-1',480]]},            // 신랑·신부 손 흔들기
+  wave: {loop:true, f:w=>[[w+'-wave-0',260],[w+'-wave-1',680]]},            // 신랑·신부 손 흔들기 — 손 든 장면을 길게(빠르게 번갈면 표정이 깜빡여 보임)
   intro:{loop:true, f:w=>[[w+'-intro',1000]]}};                             // 사회자 손 펼쳐 소개
 /* 무대 위 세 사람. 사회자는 단상 뒤(고정 가림), 신랑·신부는 버진로드 양쪽 간격 54점 */
 const ACT={mc:{x:58,y:181,s:'idle',t0:0},groom:{x:119,y:202,s:'idle',t0:300,hide:true,pose:null},bride:{x:173,y:202,s:'idle',t0:0,hide:true,pose:null}};
