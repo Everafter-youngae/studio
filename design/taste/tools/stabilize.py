@@ -105,7 +105,16 @@ for w in ['groom','bride']:
   if w=='bride':
     # 손 흔들기는 인사와 다른 그림이라, 작게 줄이면 귀·턱 선이 얼굴 윤곽과 겹쳐 '얼굴이 두 겹'으로 보였음(2026-11-29)
     # → 기준 얼굴을 턱까지 덮되 원래 그림은 지우지 않음(지우면 얼굴 옆의 손이 지워짐)
-    for n in ['bride-wave-0','bride-wave-1']:plant(b,44,L(n),clear=0).save(n+'.png')
+    for n in ['bride-wave-0','bride-wave-1']:
+      raw=L(n);out=plant(b,44,raw,clear=0);rp=raw.load();o=out.load();bp=b.load();W_,H_=out.size
+      # 덮은 얼굴 위로 '손'을 다시 올림: 원본의 피부색 점 중 기준 그림에서는 피부가 아닌 자리(=손·팔) + 그 윤곽
+      skin=lambda c:c[3] and c[0]>200 and 150<c[1]<225 and 120<c[2]<205 and c[0]-c[2]>25
+      hand={(x,y) for y in range(H_) for x in range(W_) if skin(rp[x,y]) and not skin(bp[x,y]) and x<W_*.45}
+      for x,y in hand:o[x,y]=rp[x,y]
+      for x,y in hand:
+        for i,j in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+          if 0<=i<W_ and 0<=j<H_ and (i,j) not in hand and rp[i,j][3] and sum(rp[i,j][:3])<330:o[i,j]=rp[i,j]
+      out.save(n+'.png')
   if w=='groom':
     # 손 든 장면: 대기 그림 전체 + 원본에서 들어 올린 팔만. (얼굴만 덮으면 윙크 그림의 목·턱 선이 남았음)
     raw=L('groom-wave-1');rp=raw.load();out=b.copy();o=out.load();W_,H_=out.size
