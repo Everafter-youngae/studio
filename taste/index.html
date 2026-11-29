@@ -236,7 +236,8 @@ function frameOf(w){const a=ACT[w];if(a.pose)return IMG[w+'-'+a.pose];const q=SE
   if(!SEQ[a.s].loop&&t>=tot){a.s='idle';a.t0=clock;return frameOf(w)}t%=tot;for(const [n,ms] of q){if(t<ms)return IMG[n];t-=ms}return IMG[q[0][0]]}
 /* 손잡고 걷는 두 사람 — 이 동안은 신랑·신부 각자를 숨기고 두 사람 칸(120×96, 기준점 60,93) 하나로.
    프레임은 걸은 거리로 넘김(보폭 15점에 4장) → 속도가 바뀌어도 발이 미끄러지지 않음 */
-const STRIDE=15,COU={on:false,x:146,y:202,dir:'down',dist:0,goal:null,pose:null};   // pose: 멈춰 선 장면(뽀뽀)의 그림 이름
+const STRIDE=15,COU={on:false,x:146,y:202,dir:'down',dist:0,goal:null,pose:null,a:1,at:1,ares:null};
+const coupleFade=a=>new Promise(res=>{COU.at=a;COU.ares=res});   // 두 사람이 나타나고 사라짐(0.55초)
 for(let i=0;i<3;i++)IMG[`couple-kiss-${i}`]=img(`couple-kiss-${i}`);
 const walkTo=(y1,v)=>new Promise(res=>{COU.goal={y0:COU.y,y1,v,res}});
 /* 아래쪽 문 — 앞쪽 벽이라 인물보다 '앞'(고정 가림). 문짝은 경첩 쪽으로 접히며 열림. 문짝 x 111~177, 꼭대기 411, 문턱 474 */
@@ -364,17 +365,20 @@ function frame(now){
   drawPet(PETS.bird);                                                                 // 아치 위 제비
   drawGuests();                                                                       // 하객과 벤치 등받이
   if(DOOR.k>0&&doorLight()){wx.globalAlpha=Math.min(1,DOOR.k*1.5);put(DOOR.lit,DOOR.FX,DOOR.FY);wx.globalAlpha=1}   // 문 안쪽 빛
+  /* 문틀·문짝 — 인물보다 '뒤'. 두 사람(88점)이 문 높이(63점)보다 커서 문틀이 앞에 오면 아치가 가슴을 가로질렀음(2026-11-29).
+     대신 두 사람은 문 바로 안쪽에서 빛을 등지고 나타나고(입장), 문 앞에서 빛 속으로 사라짐(행진) — COU.a */
+  put(DOOR.frame,DOOR.FX,DOOR.FY);
+  if(DOOR.l.naturalWidth){const k=1-.82*DOOR.k,lw=Math.max(1,Math.round(DOOR.l.width*k)),rw=Math.max(1,Math.round(DOOR.r.width*k));
+    wx.drawImage(DOOR.l,111,DOOR.FY,lw,DOOR.l.height);wx.drawImage(DOOR.r,178-rw,DOOR.FY,rw,DOOR.r.height)}
   if(COU.on&&PETS.dog.on&&PETS.dog.y<COU.y)drawPet(PETS.dog),PETS.dog._drawn=true;   // 두 사람보다 뒤(위)에 있는 비숑은 먼저
-  if(COU.on){const yy=Math.round(COU.y);wx.globalAlpha=Math.max(0,Math.min(1,(500-COU.y)/22));
+  if(COU.a!==COU.at){const st=dt/.55;COU.a=COU.at>COU.a?Math.min(COU.at,COU.a+st):Math.max(COU.at,COU.a-st);if(COU.a===COU.at&&COU.ares){const r=COU.ares;COU.ares=null;r()}}
+  if(COU.on){const yy=Math.round(COU.y);wx.globalAlpha=COU.a;
     shadow(COU.x,yy,40);put(IMG[COU.pose||`couple-walk-${COU.dir}-${Math.floor(COU.dist/(STRIDE/4))%4}`],COU.x-60,yy-93);wx.globalAlpha=1}
   for(const w of ['groom','bride'])if(!ACT[w].hide)shadow(Math.round(ACT[w].x),ACT[w].y,w==='bride'?24:18);
   // 신랑·신부·고양이·비숑은 발끝 y 순서로 (비숑이 두 사람 뒤를 따를 때 앞뒤가 맞게)
   const stage=[];for(const w of ['groom','bride'])if(!ACT[w].hide)stage.push([ACT[w].y,()=>put(frameOf(w),ACT[w].x-36,ACT[w].y-93)]);
   for(const k of ['cat','dog'])if(PETS[k].on&&!PETS[k]._drawn)stage.push([PETS[k].y,()=>drawPet(PETS[k])]);PETS.dog._drawn=false;
   stage.sort((a,b)=>a[0]-b[0]).forEach(s=>s[1]());
-  put(DOOR.frame,DOOR.FX,DOOR.FY);                                                     // 문틀·문짝 — 늘 인물보다 앞
-  if(DOOR.l.naturalWidth){const k=1-.82*DOOR.k,lw=Math.max(1,Math.round(DOOR.l.width*k)),rw=Math.max(1,Math.round(DOOR.r.width*k));
-    wx.drawImage(DOOR.l,111,DOOR.FY,lw,DOOR.l.height);wx.drawImage(DOOR.r,178-rw,DOOR.FY,rw,DOOR.r.height)}
   // 하트·꽃가루
   parts=parts.filter(p=>p.life>0);
   for(const p of parts){p.life--;p.x+=p.vx;p.y+=p.vy;
@@ -525,7 +529,7 @@ function finish(){live=false;const n=document.getElementById('clapNote');
   pose();const me=run;later(200,async()=>{if(me!==run)return;await makePhoto();if(me===run)document.getElementById('end').classList.add('on')})}
 /* 기념사진 — 두 사람이 단상에 나란히 서고 불이 다 켜진 장면을 한 장으로.
    아이보리 종이 위에 예식장, 그 아래 두 분의 이름과 날짜. 이름은 이 기기 안에서만 그려지고 어디에도 보내지 않습니다. */
-function pose(){COU.on=false;COU.goal=null;COU.pose=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=0;parts=[];GUESTS.s='clap';
+function pose(){COU.on=false;COU.goal=null;COU.pose=null;COU.a=COU.at=1;COU.ares=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=0;parts=[];GUESTS.s='clap';
   petHome('bird');petHome('cat');if(gateOk)petHome('dog');else PETS.dog.on=false;   // 기념사진에는 와 준 손님도 함께
   for(const [w,x] of [['groom',119],['bride',173]])Object.assign(ACT[w],{hide:false,pose:null,x});play('mc','idle');play('groom','wave');play('bride','wave');
   const cs=[C.banana,C.sky,C.ivory,C.skyL,C.pink];still=[];for(let i=0;i<W*.5;i++)still.push({x:Math.random()*W|0,y:Math.random()*H*.85|0,c:cs[i%5],w:1+(Math.random()*2|0)})}
@@ -550,7 +554,7 @@ async function savePhoto(){if(!photoFile)return;
   const a=document.createElement('a');a.href=photoURL;a.download='everafter-simulation.png';document.body.appendChild(a);a.click();a.remove()}
 /* 처음 무대: 사회자만 단상 뒤에, 두 사람은 문 밖에서 기다림 — 개식 선언 뒤 문으로 함께 입장 */
 function prep(){parts=[];still=[];gate=null;gateOk=false;document.getElementById('banner').classList.remove('on');
-  COU.on=false;COU.goal=null;COU.pose=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=1;GUESTS.s='back';petReset();
+  COU.on=false;COU.goal=null;COU.pose=null;COU.a=COU.at=1;COU.ares=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y=0;fade=1;GUESTS.s='back';petReset();
   for(const w of ['groom','bride'])Object.assign(ACT[w],{hide:true,pose:null,x:w==='groom'?119:173});play('mc','idle')}
 /* ───────── 박수 관문 ───────── */
 let gate=null,gateOk=false;
@@ -568,8 +572,8 @@ const SCENE={
   async open(st){
     await st(wait(700));document.getElementById('banner').classList.add('on');petIn.bird(run);ambLvl=.17;ambTo(ambLvl,2);await st(wait(500));
     await st(say('open'));
-    play('mc','intro');MUSIC.bride();COU.on=true;COU.dir='up';COU.y=476;COU.dist=0;GUESTS.s='turn';   // 하객이 버진로드 쪽으로 고개를 돌림
-    await st(doorTo(1));await st(walkTo(232,30));doorTo(0);await st(walkTo(202,20));
+    play('mc','intro');MUSIC.bride();COU.on=true;COU.dir='up';COU.y=452;COU.dist=0;COU.a=COU.at=0;GUESTS.s='turn';   // 문 바로 안쪽, 처음엔 안 보임   // 하객이 버진로드 쪽으로 고개를 돌림
+    await st(doorTo(1));await st(coupleFade(1));await st(walkTo(232,30));doorTo(0);await st(walkTo(202,20));
     COU.on=false;arrive();hearts(10);later(900,()=>GUESTS.s='back');await st(wait(1000));play('groom','bow');play('bride','bow');await st(wait(1500));play('mc','idle')},
   /* 축하 박수 — 관문: 6초 안에 12번이면 행진까지 */
   async clap(st){const who=document.getElementById('who');who.textContent='안내 · 박수를 보내 주세요';
@@ -590,7 +594,7 @@ const SCENE={
     COU.pose='couple-kiss-0';await st(wait(500));COU.pose='couple-kiss-1';await st(wait(550));
     COU.pose='couple-kiss-2';chime([1568,2093]);for(let i=0;i<7;i++)later(i*90,()=>heartAt(COU.x-10+Math.random()*20,COU.y-96+Math.random()*8));
     await st(wait(1500));COU.pose='couple-kiss-0';await st(wait(450));COU.pose=null;
-    await st(doorTo(1));await st(walkTo(500,36));COU.on=false;await st(doorTo(0));await st(wait(600))}
+    await st(doorTo(1));await st(walkTo(452,30));await st(coupleFade(0));COU.on=false;COU.a=COU.at=1;await st(doorTo(0));await st(wait(600))}
 };
 async function ceremony(){const from=0;cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
   prep();document.getElementById('end').classList.remove('on');document.getElementById('skip').hidden=false;
