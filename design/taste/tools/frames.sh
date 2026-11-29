@@ -112,4 +112,8 @@ python3 $T src-dog.png pet-dog-run-up-1.png --box 94 172 144 232 --scale 0.47 --
 python3 $T src-dog.png pet-dog-run-up-2.png --box 174 170 224 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
 python3 $T src-dog.png pet-dog-run-up-3.png --box 254 172 304 232 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
 python3 $T src-dog.png pet-dog-jump.png --box 11 246 67 305 --scale 0.47 --colors 32 --cell 40 36 --anchor 20 34 | tail -1
+# 행진 끝 뽀뽀 — 문 앞에서 멈춰 세 장(웃음 → 마주 보며 눈 감음 → 뽀뽀). 두 사람 칸 120×96, 배율 = 88 / 서 있는 키 554 (2026-11-29)
+python3 $T src-couple-kiss.png couple-kiss-0.png --box 60 70 664 645 --scale 0.159 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-kiss.png couple-kiss-1.png --box 780 70 1394 645 --scale 0.159 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
+python3 $T src-couple-kiss.png couple-kiss-2.png --box 1531 63 2118 646 --scale 0.159 --colors 64 --cell 120 96 --anchor 60 93 | tail -1
 python3 tools/stabilize.py   # 끓음 없애기 — 반드시 마지막에

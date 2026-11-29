@@ -145,4 +145,18 @@ for i in range(4):
   # 행진 그림의 원래 머리가 더 커서, 원래 턱선이 남지 않게 머리 전체(1.0)와 폭 +4 를 비우고 심음
   im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);im.save(n+'.png')   # 신부: 턱까지만(44줄 — 50줄이면 드러난 어깨·목선이 따라와 가슴께에 겹침), 넓게 비우면 면사포가 지워져 빈칸
 # 손잡고 걷는 뒷모습(입장)은 손대지 않음 — 얼굴이 안 보여 사람이 바뀌어 보이지 않고, 머리를 옮겨 심으면 머리·면사포가 끊겨 보였음
+# ── 행진 끝 뽀뽀 ── 첫 장(정면)은 행진처럼 두 사람의 기준 얼굴을, 마주 보는 2·3장은 원본 얼굴에 신랑 머리색만 기준 신랑과 맞춤
+im=L('couple-kiss-0')
+im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);im.save('couple-kiss-0.png')
+def hairish(c):r,g,b,a=c;return a and r>=g>=b and r-b>18 and 25<(.299*r+.587*g+.114*b)<150
+gb=L('groom-idle-0');gp=gb.load();gt=geo(gb)[0]
+ref=[gp[x,y][:3] for y in range(gt,gt+18) for x in range(gb.width) if hairish(gp[x,y])]
+for n in ['couple-kiss-1','couple-kiss-2']:
+  im=L(n);p=im.load();t=geo(im,0,60)[0]
+  src_=[p[x,y][:3] for y in range(t,t+18) for x in range(0,64) if hairish(p[x,y])]
+  k=[median([c[i] for c in ref])/max(1,median([c[i] for c in src_])) for i in range(3)]
+  for y in range(t,t+40):
+    for x in range(0,66):
+      if hairish(p[x,y]):c=p[x,y];p[x,y]=tuple(min(255,round(c[i]*k[i])) for i in range(3))+(255,)
+  im.save(n+'.png')
 print('stabilized: one face per person')
