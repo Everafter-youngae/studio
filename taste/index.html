@@ -520,7 +520,7 @@ async function say(id){const L=SCRIPT[id],named=id==='open'&&nameClip.g&&nameCli
 /* ───────── 예식 순서 ───────── */
 let run=0;
 const stepsEl=document.getElementById('steps');
-STEPS.forEach(([id,label],i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(i)b.disabled=true;else b.addEventListener('click',()=>ceremony());   // 박수 관문을 건너뛸 수 없게, 처음으로만
+STEPS.forEach(([id,label],i)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{if(!AC)return;ceremony(i)});   // 식순을 누르면 그 단계부터 (소리가 열린 뒤에만)
   const li=document.createElement('li');li.appendChild(b);stepsEl.appendChild(li)});
 function mark(i){[...stepsEl.children].forEach((li,k)=>{li.className=k<i?'done':k===i?'now':''})}
 function cut(){run++;if(voiceSrc){try{voiceSrc.onended=null;voiceSrc.stop()}catch(e){}voiceSrc=null}if(bus){try{bus.disconnect()}catch(e){}}if(AC){bus=AC.createGain();bus.connect(master)}typing=null;talking=false;COU.goal=null;endGate()}
@@ -596,12 +596,16 @@ const SCENE={
     await st(wait(1500));COU.pose='couple-kiss-0';await st(wait(450));COU.pose=null;
     await st(doorTo(1));await st(walkTo(452,30));await st(coupleFade(0));COU.on=false;COU.a=COU.at=1;await st(doorTo(0));await st(wait(600))}
 };
-async function ceremony(){const from=0;cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
+async function ceremony(from=0){cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
   prep();document.getElementById('end').classList.remove('on');document.getElementById('skip').hidden=false;
   dlg.classList.add('on');lineEl.textContent='';ambLvl=from>1?.17:.6;ambTo(ambLvl,1);
   try{
-    if(from)await st(wait(500));
-    for(let i=0;i<STEPS.length;i++){if(STEPS[i][0]==='march'&&!gateOk)break;mark(i);await SCENE[STEPS[i][0]](st)}
+    if(from){   // 건너뛴 단계가 끝난 모습으로 무대를 세움: 두 사람은 무대 위, 이름표·제비, (행진이면) 관문 통과로 보고 고양이·비숑까지
+      document.getElementById('banner').classList.add('on');fade=0;ambLvl=.17;ambTo(ambLvl,1);petHome('bird');
+      for(const w of ['groom','bride'])Object.assign(ACT[w],{hide:false,pose:null,x:w==='groom'?119:173});play('groom','idle');play('bride','idle');
+      if(from>=2){gateOk=true;petHome('cat');petHome('dog')}
+      await st(wait(500))}
+    for(let i=from;i<STEPS.length;i++){if(STEPS[i][0]==='march'&&!gateOk)break;mark(i);await SCENE[STEPS[i][0]](st)}
     finish();
   }catch(e){if(e!==0)throw e}
 }
