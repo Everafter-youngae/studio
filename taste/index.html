@@ -246,8 +246,8 @@ function doorLight(){if(DOOR.lit||!DOOR.mask.naturalWidth)return DOOR.lit;const 
   g.putImageData(d,0,0);return DOOR.lit=c}
 /* 무대 도착: 뒷모습(두 사람 칸 안의 자리) → 돌아섬 → 천천히 54점 간격으로 */
 const SLIDE={on:false};
-function arrive(){for(const w of ['groom','bride']){ACT[w].hide=false;ACT[w].pose='back'}ACT.groom.x=121;ACT.bride.x=171;
-  later(220,()=>{ACT.groom.pose=ACT.bride.pose=null;play('groom','idle');play('bride','idle');Object.assign(SLIDE,{on:true,t0:clock,dur:450})})}
+function arrive(){for(const w of ['groom','bride']){ACT[w].hide=false;ACT[w].pose='back'}ACT.groom.x=119;ACT.bride.x=165;   // 손잡고 걷던 칸의 머리 자리 그대로(재 보니 신부가 6점 튀었음)
+  later(220,()=>{ACT.groom.pose=ACT.bride.pose=null;play('groom','idle');play('bride','idle');Object.assign(SLIDE,{on:true,t0:clock,dur:600})})}
 for(const w of ['groom','bride'])IMG[w+'-back']=IMG[w+'-walk-up-1'];
 /* ───────── 하객 — 벤치 4줄 × 양쪽 2명. 앉은 상반신(칸 72×72, 기준점 = 아랫단 가운데) ─────────
    뒷줄부터 '그 줄 하객 → 그 줄 등받이(배경을 그 띠만 다시 그림)' — 등받이가 허리 아래를 가리고, 앞줄 머리는 뒷줄 벤치를 가림.
@@ -347,7 +347,7 @@ function frame(now){
   for(let i=waiters.length-1;i>=0;i--)if(waiters[i].t<=clock)waiters.splice(i,1)[0].r();
   // 움직임 — 문 · 무대 도착 벌어짐 · 걷기(출발·도착 10점은 서서히)
   if(DOOR.k!==DOOR.to){const st=dt/.55;DOOR.k=DOOR.to>DOOR.k?Math.min(DOOR.to,DOOR.k+st):Math.max(DOOR.to,DOOR.k-st);if(DOOR.k===DOOR.to&&DOOR.res){const r=DOOR.res;DOOR.res=null;r()}}
-  if(SLIDE.on){const q=Math.min(1,(clock-SLIDE.t0)/SLIDE.dur),e=q<.5?2*q*q:1-2*(1-q)*(1-q);ACT.groom.x=121-2*e;ACT.bride.x=171+2*e;if(q>=1)SLIDE.on=false}
+  if(SLIDE.on){const q=Math.min(1,(clock-SLIDE.t0)/SLIDE.dur),e=q<.5?2*q*q:1-2*(1-q)*(1-q);ACT.groom.x=119;ACT.bride.x=165+8*e;if(q>=1)SLIDE.on=false}
   if(COU.goal){const g=COU.goal,ease=Math.min(1,.3+Math.abs(COU.y-g.y0)/10*.7,.3+Math.abs(g.y1-COU.y)/10*.7),dy=Math.sign(g.y1-COU.y)*g.v*ease*dt;
     if(Math.abs(g.y1-COU.y)<=Math.abs(dy)){COU.dist+=Math.abs(g.y1-COU.y);COU.y=g.y1;COU.goal=null;g.res()}else{COU.y+=dy;COU.dist+=Math.abs(dy)}}
   // 카메라: 평소엔 맨 위(무대). 입장(↑)은 두 사람 발이 화면 70%, 행진(↓)은 40% 높이

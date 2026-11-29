@@ -104,18 +104,26 @@ for w in ['groom','bride']:
   # 손 흔들기는 신랑·신부 모두 기준 얼굴과 같은 시트의 그림이라 원본 그대로(덮어씌우면 목·나비넥타이 쪽에 이음매가 생겼음)
   b.save(w+'-bow-0.png')                                 # 인사 첫 장 = 기준 얼굴
   if w=='groom':
-    # 손 든 장면은 원본이 윙크 — '눈을 감는 건지 윙크인지' 헷갈려서, 기준 얼굴(두 눈 뜬 미소)을 턱까지만 덮음
-    plant(b,44,L('groom-wave-1')).save('groom-wave-1.png')
-    # 인사 2번째 장: 원본이 한쪽 눈만 감겨 있어 무서워 보임 → 감은 왼눈을 좌우로 뒤집어 오른눈 자리에(고개가 기울어 2점 위)
-    im=L('groom-bow-1');p=im.load();sk=p[36,50]
-    for y in range(38,48):
-      for x in range(38,50):
-        c=p[x,y]
-        if c[3] and .299*c[0]+.587*c[1]+.114*c[2]<175:p[x,y]=sk
-    for y in range(41,48):
-      for x in range(21,32):
-        c=p[x,y]
-        if c[3] and .299*c[0]+.587*c[1]+.114*c[2]<175:p[70-x,y-2]=c
+    # 손 든 장면: 대기 그림 전체 + 원본에서 들어 올린 팔만. (얼굴만 덮으면 윙크 그림의 목·턱 선이 남았음)
+    raw=L('groom-wave-1');rp=raw.load();out=b.copy();o=out.load();W_,H_=out.size
+    t=geo(b)[0]
+    for y in range(t+44,t+78):              # 대기 그림의 늘어뜨린 오른팔(화면 오른쪽) 지우기 — 어깨 아래부터(위까지 지우면 턱 옆에 구멍)
+      for x in range(47,W_):o[x,y]=(0,0,0,0)
+    for y in range(H_):                       # 원본의 팔·손: 머리 오른쪽 바깥(위쪽은 x≥54), 어깨 아래는 x≥46
+      for x in range(W_):
+        c=rp[x,y]
+        if c[3] and ((y<t+44 and x>=54) or (t+44<=y<t+78 and x>=46)):o[x,y]=c
+    out.save('groom-wave-1.png')
+    # 인사 2번째 장: 원본은 한쪽 눈만 감겨 있고, 뒤집어 맞춘 눈도 내리뜬 것처럼 보였음 → 두 눈 모두 편안히 감은 눈을 그림
+    im=L('groom-bow-1');p=im.load();sk=p[36,50];K=(58,36,34,255)
+    for (cx,cy) in ((26,44),(44,42)):
+      for y in range(cy-4,cy+4):
+        for x in range(cx-5,cx+6):
+          c=p[x,y]
+          if c[3] and .299*c[0]+.587*c[1]+.114*c[2]<175:p[x,y]=sk
+      for i,ch in enumerate('.KKKKK.'):
+        if ch=='K':p[cx-3+i,cy]=K
+      p[cx-3,cy+1]=K;p[cx+3,cy+1]=K
     im.save('groom-bow-1.png')
   up=[f'{w}-walk-up-{i}' for i in range(4)];bb=L(up[1])                       # 뒷모습은 뒷모습끼리
   for n in up:(bb if n==up[1] else plant(bb,H,L(n))).save(n+'.png')

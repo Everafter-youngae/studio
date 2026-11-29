@@ -8,7 +8,9 @@ f(){ python3 $T $1 $2 --box $3 $4 $5 $6 --scale $7 --colors 64 | sed -n 's/^\(.*
 # 사회자: 대기 2 · 말하기 2 · 인사 3 · 박수 2
 f $M mc-idle-0.png  684 566  790 714 $MK;  f $M mc-idle-1.png  784 566  890 714 $MK
 f $M mc-talk-0.png  920 563 1012 710 $MK;  f $M mc-talk-1.png 1022 563 1118 710 $MK
-f $M mc-bow-0.png  1165 563 1258 708 $MK;  f $M mc-bow-1.png  1268 575 1358 708 $MK;  f $M mc-bow-2.png 1375 580 1472 708 $MK
+# 사회자 인사 — 마이크·큐카드를 든 채 숙이는 그림을 따로 받음(2026-11-29). 첫 장은 기준 얼굴(stabilize). 배율 = 85 / 서 있는 키 632
+python3 $T src-mc-bow.png mc-bow-1.png --box 804 52 1166 665 --scale 0.1345 --colors 64 | tail -1
+python3 $T src-mc-bow.png mc-bow-2.png --box 1347 103 1703 665 --scale 0.1345 --colors 64 | tail -1
 f $M mc-clap-0.png  892 832  985 983 $MK;  f $M mc-clap-1.png  995 832 1085 983 $MK
 # 신랑: 대기 2 · 인사 3 · 박수 2  (아래 끝 455 = 시트의 바닥 그림자 위)
 f $C groom-idle-0.png  82 342 158 455 $GK;  f $C groom-idle-1.png 166 342 248 455 $GK
@@ -56,7 +58,8 @@ python3 $T src-bride-wave.png bride-wave-0.png --box 345 50 705 600 --scale 0.16
 python3 $T src-bride-wave.png bride-wave-1.png --box 1283 50 1652 600 --scale 0.1648 --colors 64 | tail -1
 python3 $T src-bride-bow.png bride-bow-0.png --box 214 63 548 587 --scale 0.1732 --colors 64 | tail -1
 python3 $T src-bride-bow.png bride-bow-1.png --box 833 99 1167 587 --scale 0.1732 --colors 64 | tail -1
-python3 $T src-bride-bow.png bride-bow-2.png --box 1455 139 1794 587 --scale 0.1732 --colors 64 | tail -1
+# 깊이 숙인 신부 — 따로 받은 정면 그림(2026-11-29). 시트의 3번째 칸은 뒤에서 본 모습에 가까웠음
+python3 $T src-bride-bow-deep.png bride-bow-2.png --box 300 60 1000 1211 --height 76 --colors 64 | tail -1
 # 하객 6명 × (뒷모습 · 옆얼굴 · 손뼉 벌림 · 손뼉 맞댐). 앉은 상반신만 — 칸 72×72, 기준점 = 아랫단 가운데(36,69). 0.28 — 0.40(주인공 머리 폭과 같게)은 옆얼굴·풍성한 머리 때문에 신랑·신부보다 커 보였음(2026-11-28)
 python3 $T src-guests.png guest0-back.png --box 146 9 294 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
 python3 $T src-guests.png guest0-side.png --box 472 9 635 181 --scale 0.28 --colors 48 --cell 72 72 --anchor 36 69 | tail -1
