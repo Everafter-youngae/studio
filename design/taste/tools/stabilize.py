@@ -13,6 +13,7 @@ design/taste 에서: python3 tools/stabilize.py   (frames.sh 끝에서 부름)
 """
 from PIL import Image
 from statistics import median
+from collections import Counter
 L=lambda n:Image.open(n+'.png').convert('RGBA')
 HEAD_H={'mc':50,'groom':50,'bride':50}      # 기준 프레임의 머리 높이 — 턱과 목까지(44 는 입 바로 아래라 턱선이 남았음)
 def geo(im,x0=0,x1=None):
@@ -50,6 +51,82 @@ def plant(base,H,tgt,x0=0,x1=None,clear=.8,grow=2,keep_white=False):
       c=bp[x,y]
       if c[3] and 0<=x+dx<W and 0<=tt+y<Hh:o[x+dx,tt+y]=c
   return out
+def _skin(c):r,g,b,a=c;return a>0 and r>200 and 150<g<225 and 120<b<205 and r-b>25
+def _dark(c):return c[3]>0 and sum(c[:3])<330
+def bride_neck(im,x0,x1):
+  """행진·뽀뽀의 신부: 심은 기준 머리 아래, 턱과 드레스 가슴 사이를 목·어깨로 다시 그림.
+  기준 얼굴(정면 인사 첫 장)은 턱 바로 밑에 부케 윗부분이 붙어 있어, 그대로 두면 목에 어두운 X 자 선이 남았음(2026-11-29)."""
+  p=im.load();W,H=im.size
+  top=next(y for y in range(H) if any(p[x,y][3] for x in range(x0,x1)))
+  # 얼굴 가운데: 눈 아래 볼 높이(top+30..top+36)의 피부 범위 가운데
+  xs=[x for y in range(top+30,top+37) for x in range(x0,x1) if _skin(p[x,y])]
+  cx=round((min(xs)+max(xs))/2)
+  # 턱 밑줄: top+34 아래에서 가운데 ±6 이 모두 어두운 첫 줄
+  chin=next(y for y in range(top+34,top+50) if all(_dark(p[x,y]) for x in range(cx-5,cx+6)))
+  # 가슴: 턱 아래에서 가운데 ±8 중 피부가 8점 이상인 첫 줄
+  chest=next(y for y in range(chin+2,chin+14) if sum(_skin(p[x,y]) for x in range(cx-8,cx+9))>=8)
+  sk=Counter(p[x,y] for y in range(top+30,top+37) for x in range(cx-10,cx+11) if _skin(p[x,y])).most_common(1)[0][0]
+  sh=tuple(round(v*.93) for v in sk[:3])+(255,)                 # 턱 그림자
+  ol=Counter(p[x,chin] for x in range(cx-4,cx+5)).most_common(1)[0][0]   # 윤곽선 = 턱선 색
+  # 다시 그릴 범위: 턱 줄 바깥 끝 ~ 가슴 윗줄
+  span=11
+  rows=list(range(chin+1,chest))
+  n=len(rows)
+  # 목 너비: 위는 반폭 3, 마지막 두 줄에서 어깨로 벌어짐(가슴 줄의 피부 범위까지)
+  cs=[x for x in range(cx-span,cx+span+1) if _skin(p[x,chest])]
+  chalf=max(cx-min(cs),max(cs)-cx) if cs else 8
+  def half(i):
+    if i>=n-1:return chalf
+    if i==n-2:return min(chalf,6)
+    return 3
+  mask={(x,y) for i,y in enumerate(rows) for x in range(cx-half(i),cx+half(i)+1)}
+  orig={(x,y):p[x,y] for y in rows for x in range(cx-span,cx+span+1)}
+  # 1) 범위를 바깥(같은 줄의 범위 밖 가장 가까운 점)으로 채움 — 뒤의 면사포·머리
+  # 뒤로 보이는 건 면사포: 근처의 밝은 무채색 점 중 가장 흔한 색(왼쪽 바깥은 머리카락이라 그대로 옮기면 어두운 띠가 생겼음)
+  veil=Counter(p[x,y] for y in range(chin,chest+3) for x in range(cx-span-6,cx+span+7) if p[x,y][3] and min(p[x,y][:3])>200 and max(p[x,y][:3])-min(p[x,y][:3])<40).most_common(1)[0][0]
+  for y in rows:
+    for x in range(cx-span,cx+span+1):p[x,y]=veil
+  # 2) 목·어깨 피부
+  for (x,y) in mask:p[x,y]=sh if y==rows[0] else sk
+  # 3) 윤곽선: 마스크 바로 옆(좌우·위)
+  for (x,y) in mask:
+    for (i,j) in ((x-1,y),(x+1,y),(x,y-1)):
+      if (i,j) not in mask and j in rows and abs(i-cx)<=span:p[i,j]=ol
+  # 4) 턱 줄은 가운데만(양끝이 부케 윗선과 이어져 칼라처럼 길었음) — 턱선 반폭 5 밖은 다시 바깥 색
+  for x in range(cx-span,cx+span+1):
+    if abs(x-cx)>5 and _dark(p[x,chin]) and not _dark(p[x,chin-1]):p[x,chin]=veil
+  return im
+def _veilish(c):return c[3] and min(c[:3])>185 and max(c[:3])-min(c[:3])<50
+def bride_gap(im,xmax=64,ymax=62):
+  """행진·뽀뽀: 신랑과 신부 사이에 남은 원본 면사포 왼쪽 자락을 지움.
+  원본 머리가 더 커서 면사포도 넓었는데, 작은 기준 머리를 심은 뒤엔 그 자락만 떨어져 '면사포 아닌 흰 덩어리'로 보였음(2026-11-29).
+  두 사람 사이(얼굴 높이의 흰 점)에서 흰 점을 따라 채워 지우고, 남은 테두리 조각(가는 선·작은 덩어리)도 지움."""
+  p=im.load();W,H=im.size
+  seed=next(((x,y) for y in range(40,48) for x in range(48,62) if _veilish(p[x,y])),None)
+  if not seed:return im
+  st=[seed];gone=set()
+  while st:
+    x,y=st.pop()
+    if (x,y) in gone or not(0<=x<=xmax and 0<=y<=ymax) or not _veilish(p[x,y]):continue
+    gone.add((x,y));st+=[(x+1,y),(x-1,y),(x,y+1),(x,y-1)]
+  for x,y in gone:p[x,y]=(0,0,0,0)
+  near={(x+i,y+j) for x,y in gone for i in range(-2,3) for j in range(-2,3)}
+  op=lambda x,y:0<=x<W and 0<=y<H and p[x,y][3]>0
+  for _ in range(8):   # 가는 선 가지치기: 이웃이 하나 이하인 점
+    cut=[(x,y) for (x,y) in near if op(x,y) and sum(op(x+i,y+j) for i,j in ((1,0),(-1,0),(0,1),(0,-1)))<=1]
+    if not cut:break
+    for x,y in cut:p[x,y]=(0,0,0,0)
+  seen=set()               # 떨어져 남은 작은 덩어리
+  for s in near:
+    if s in seen or not op(*s):continue
+    comp=[];st=[s]
+    while st:
+      q=st.pop()
+      if q in seen or not op(*q):continue
+      seen.add(q);comp.append(q);x,y=q;st+=[(x+i,y+j) for i in (-1,0,1) for j in (-1,0,1)]
+    if len(comp)<30:
+      for x,y in comp:p[x,y]=(0,0,0,0)
+  return im
 def warm_eyes(im,top):
   """사회자 눈동자: 눈 줄(꼭대기+22~+36)의 회색·녹색 기운 점 → 같은 밝기의 갈색"""
   p=im.load()
@@ -143,11 +220,11 @@ for w in ['groom','bride']:
 for i in range(4):
   n=f'couple-walk-down-{i}';im=L(n)
   # 행진 그림의 원래 머리가 더 커서, 원래 턱선이 남지 않게 머리 전체(1.0)와 폭 +4 를 비우고 심음
-  im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);im.save(n+'.png')   # 신부: 턱까지만(44줄 — 50줄이면 드러난 어깨·목선이 따라와 가슴께에 겹침), 넓게 비우면 면사포가 지워져 빈칸
+  im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);bride_gap(bride_neck(im,60,120)).save(n+'.png')   # 신부: 턱까지만(44줄 — 50줄이면 드러난 어깨·목선이 따라와 가슴께에 겹침), 넓게 비우면 면사포가 지워져 빈칸
 # 손잡고 걷는 뒷모습(입장)은 손대지 않음 — 얼굴이 안 보여 사람이 바뀌어 보이지 않고, 머리를 옮겨 심으면 머리·면사포가 끊겨 보였음
 # ── 행진 끝 뽀뽀 ── 첫 장(정면)은 행진처럼 두 사람의 기준 얼굴을, 마주 보는 2·3장은 원본 얼굴에 신랑 머리색만 기준 신랑과 맞춤
 im=L('couple-kiss-0')
-im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);im.save('couple-kiss-0.png')
+im=plant(L('groom-idle-0'),HEAD_H['groom'],im,0,60,clear=1.0,grow=4,keep_white=True);im=plant(L('bride-idle-0'),44,im,60,120,clear=1.0,grow=0);bride_gap(bride_neck(im,60,120)).save('couple-kiss-0.png')
 def hairish(c):r,g,b,a=c;return a and r>=g>=b and r-b>18 and 25<(.299*r+.587*g+.114*b)<150
 gb=L('groom-idle-0');gp=gb.load();gt=geo(gb)[0]
 ref=[gp[x,y][:3] for y in range(gt,gt+18) for x in range(gb.width) if hairish(gp[x,y])]

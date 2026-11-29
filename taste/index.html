@@ -182,6 +182,7 @@ const SCRIPT={
   open :{say:'지금부터, 두 사람의 결혼식을 시작하겠습니다.',show:'지금부터, {g}님과 {b}님의 결혼식을 시작하겠습니다.'},
   groom:{say:'먼저, 신랑 입장이 있겠습니다. 큰 박수로 맞아 주십시오.'},
   bride:{say:'이어서, 오늘 가장 아름다운 신부가 입장합니다.'},
+  clap :{say:'여러분, 박수 부탁드립니다!'},
   march:{say:'이제 부부로서 첫걸음을 내딛는 두 사람에게, 가장 큰 박수를 보내 주십시오. 신랑 신부, 행진!'}
 };
 const AUDIO_DIR='../assets/audio/taste/';
@@ -394,44 +395,49 @@ function frame(now){
 
 /* ───────── 소리 ─────────
    모두 이 자리에서 합성. 사회자 목소리만 녹음 파일. */
-let AC,master,amb,bus,muted=false,ambLvl=.6;
+let AC,master,amb,pre,bus,muted=false,ambLvl=.6;
 function audioStart(){
   AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);
   amb=AC.createGain();amb.gain.value=0;amb.connect(master);
-  murmur().then(buf=>{const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(amb);src.start();
-    amb.gain.linearRampToValueAtTime(ambLvl,AC.currentTime+1.5)}).catch(()=>{});
+  pre=AC.createGain();pre.gain.value=0;pre.connect(master);
+  const loop=(make,g,lvl)=>make().then(buf=>{const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(g);src.start();
+    g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(lvl(),AC.currentTime+1.5)}).catch(()=>{});
+  loop(footsteps,amb,()=>ambLvl);loop(preMusic,pre,()=>preOn?PRE_LVL:0);
 }
-/* 웅성임 — 사람 목소리를 흉내 낸 합성음 열여덟 줄기.
-   목청(톱니파) → 모음 울림통 두 개(음절마다 바뀜) → 음절 단위로 켜졌다 꺼짐. 여럿이 겹치면 말소리는 안 들리고 웅성임만 남습니다.
-   실제 사람의 녹음이 아니므로 누구의 목소리도 담기지 않습니다. */
-async function murmur(){const sr=AC.sampleRate,dur=9,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(2,sr*dur,sr),R=Math.random;
-  const out=oc.createGain();out.gain.value=2.2;
-  // 홀의 울림: 말소리를 뭉개 '멀리서 들리는' 느낌으로
-  const n=Math.floor(sr*.9),ir=oc.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let k=0;k<n;k++){lp+=(R()*2-1-lp)*.35;d[k]=lp*Math.pow(1-k/n,2.2)}}
-  const cv=oc.createConvolver();cv.buffer=ir;const wet=oc.createGain();wet.gain.value=.55;out.connect(oc.destination);out.connect(cv).connect(wet).connect(oc.destination);
-  for(let v=0;v<18;v++){const low=R()<.5,f0=low?95+R()*45:175+R()*70;
-    const o=oc.createOscillator();o.type='sawtooth';o.frequency.value=f0;
-    const f1=oc.createBiquadFilter(),f2=oc.createBiquadFilter();f1.type=f2.type='bandpass';f1.Q.value=5;f2.Q.value=7;
-    const g=oc.createGain();g.gain.value=0;const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2800+R()*1400;
-    const g2=oc.createGain();g2.gain.value=.55;o.connect(f1).connect(g);o.connect(f2).connect(g2).connect(g);g.connect(lp);
-    let last=lp;if(oc.createStereoPanner){const pn=oc.createStereoPanner();pn.pan.value=R()*1.6-.8;lp.connect(pn);last=pn}last.connect(out);
-    const vol=.05+R()*.07;let t=R()*1.2;
-    while(t<dur-.3){                                   // 한 마디: 음절 3~9개, 그리고 숨 고르기
-      const syl=3+Math.floor(R()*7);
-      for(let k=0;k<syl&&t<dur-.3;k++){const len=.11+R()*.13,a=vol*(.6+R()*.6);
-        f1.frequency.setValueAtTime(280+R()*520,t);f2.frequency.setValueAtTime(900+R()*1400,t);
-        o.frequency.setValueAtTime(f0*(.92+R()*.2),t);o.frequency.linearRampToValueAtTime(f0*(.88+R()*.2),t+len);
-        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.03);g.gain.setValueAtTime(a,t+len*.7);g.gain.linearRampToValueAtTime(0,t+len);
-        t+=len+.02+R()*.05}
-      t+=.25+R()*1.3}
-    o.start(0)}
-  // 낮은 공간음 조금 — 완전한 정적이 되지 않게
-  const nb=oc.createBuffer(1,sr*dur,sr),nd=nb.getChannelData(0);let l=0;for(let k=0;k<nd.length;k++){l=(l+.02*(R()*2-1))/1.02;nd[k]=l*.5}
-  const ns=oc.createBufferSource();ns.buffer=nb;const nf=oc.createBiquadFilter();nf.type='lowpass';nf.frequency.value=300;ns.connect(nf).connect(oc.destination);ns.start(0);
-  const buf=await oc.startRendering();
-  // 이음매: 앞뒤 0.15초를 줄였다 키워 되풀이할 때 툭 끊기지 않게
-  const f=Math.floor(sr*.15);for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let k=0;k<f;k++){d[k]*=k/f;d[d.length-1-k]*=k/f}}
-  return buf}
+/* 홀의 배경 소리 — 둘로 나눔. 목소리를 흉내 낸 합성 웅성임은 '사이버틱해서 무섭다'고 해서 뺐음(2026-11-29).
+   amb = 낮은 공간음 + 먼 발소리(하객이 자리 찾는 소리). 옷깃 스침·의자 소리도 넣어 봤으나 '쓱쓱'이 스치는 소리로 안 들려 뺌.
+   pre = 예식 전 홀에 흐르는 오르골 대기 음악(새로 지은 선율, F – Dm – B♭ – C). 개식 선언과 함께 꺼지고, 끝나면 작게 돌아옴. */
+const PRE_LVL=.55;
+function hallIR(oc,sec,decay){const sr=oc.sampleRate,n=Math.floor(sr*sec),ir=oc.createBuffer(2,n,sr),R=Math.random;for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let k=0;k<n;k++){lp+=(R()*2-1-lp)*.5;d[k]=lp*Math.pow(1-k/n,decay)}}return ir}
+// 되풀이 이음매: 꼬리를 앞머리에 더해 끝과 처음이 이어지게
+async function loopRender(len,tail,build){const sr=AC.sampleRate,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(2,Math.floor(sr*(len+tail)),sr);
+  build(oc,len);const raw=await oc.startRendering(),n=Math.floor(sr*len),out=AC.createBuffer(2,n,sr);
+  for(let c=0;c<2;c++){const s=raw.getChannelData(c),d=out.getChannelData(c);for(let k=0;k<n;k++)d[k]=s[k];for(let k=n;k<s.length;k++)d[k-n]+=s[k]}return out}
+function footsteps(){return loopRender(11,3,(oc,len)=>{const sr=oc.sampleRate,R=Math.random,dst=oc.createGain();dst.gain.value=1.4;dst.connect(oc.destination);
+  const rv=oc.createConvolver();rv.buffer=hallIR(oc,1.4,3);const wet=oc.createGain();wet.gain.value=.6;rv.connect(wet).connect(dst);
+  const pan=(node,p)=>{if(!oc.createStereoPanner)return node;const pn=oc.createStereoPanner();pn.pan.value=p;node.connect(pn);return pn};
+  const nb=oc.createBuffer(1,Math.floor(sr*len),sr),nd=nb.getChannelData(0);let l=0;for(let k=0;k<nd.length;k++){l=(l+.02*(R()*2-1))/1.02;nd[k]=l*.9}
+  const f=Math.floor(sr*.3);for(let k=0;k<f;k++){nd[k]*=k/f;nd[nd.length-1-k]*=k/f}
+  const ns=oc.createBufferSource();ns.buffer=nb;const nf=oc.createBiquadFilter();nf.type='lowpass';nf.frequency.value=220;const ng=oc.createGain();ng.gain.value=.45;ns.connect(nf).connect(ng).connect(dst);ns.start(0);
+  const step=(t,p,v)=>{const o=oc.createOscillator();o.frequency.setValueAtTime(140+R()*40,t);o.frequency.exponentialRampToValueAtTime(70,t+.12);
+    const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+    const nb2=oc.createBuffer(1,Math.floor(sr*.04),sr),d2=nb2.getChannelData(0);for(let k=0;k<d2.length;k++)d2[k]=R()*2-1;const s=oc.createBufferSource();s.buffer=nb2;
+    const bp=oc.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;const sg=oc.createGain();sg.gain.setValueAtTime(v*.25,t);sg.gain.exponentialRampToValueAtTime(.0001,t+.04);
+    const m=oc.createGain();o.connect(g).connect(m);s.connect(bp).connect(sg).connect(m);const out=pan(m,p);out.connect(rv);const dry=oc.createGain();dry.gain.value=.3;out.connect(dry).connect(dst);o.start(t);o.stop(t+.2);s.start(t)};
+  let t=.3+R()*.6;while(t<len-.4){const p=R()*1.4-.7,n=3+Math.floor(R()*4),gap=.5+R()*.12,v=.05+R()*.04;for(let i=0;i<n;i++)if(t+i*gap<len)step(t+i*gap,p,v*(i%2?.8:1));t+=n*gap+.6+R()*1.6}})}
+function preMusic(){return loopRender(12.8,3,(oc,len)=>{
+  const rv=oc.createConvolver();rv.buffer=hallIR(oc,2.4,2.5);const wet=oc.createGain();wet.gain.value=.9;const dry=oc.createGain();dry.gain.value=.55;
+  const out=oc.createGain();out.gain.value=.9;out.connect(dry).connect(oc.destination);out.connect(rv).connect(wet).connect(oc.destination);
+  const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.connect(out);
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  const note=(t,m,v,d)=>{for(const [mul,a] of [[1,1],[2,.28],[3,.08]]){const o=oc.createOscillator();o.type='sine';o.frequency.value=hz(m)*mul;
+    const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d/mul);o.connect(g).connect(lp);o.start(t);o.stop(t+d+.05)}};
+  const bar=len/4,e=bar/8,chords=[[53,60,65,69],[50,57,62,65],[46,53,58,62],[48,55,60,64]];
+  const mel=[[0,77],[3,76],[4,74],[6,72],[8,74],[10,72],[11,69],[12,70],[16,70],[18,69],[19,67],[20,65],[22,67],[24,69],[26,67],[28,72]];
+  chords.forEach((c,b)=>[0,1,2,3,2,1,2,3].forEach((ix,i)=>note(b*bar+i*e,c[ix],.05+(i===0?.02:0),2.6)));
+  mel.forEach(([s,m])=>note(s*e+.01,m,.085,2.4))})}
+let preOn=true;const setPre=(on,s,k=1)=>{preOn=on;preTo(on?PRE_LVL*k:0,s)};
+function preTo(v,s){if(!pre)return;const t=AC.currentTime;pre.gain.cancelScheduledValues(t);pre.gain.setValueAtTime(pre.gain.value,t);pre.gain.linearRampToValueAtTime(v,t+s)}
 function ambTo(v,s){if(!amb)return;const t=AC.currentTime;amb.gain.cancelScheduledValues(t);amb.gain.setValueAtTime(amb.gain.value,t);amb.gain.linearRampToValueAtTime(v,t+s)}
 /* 박수 — 손뼉 한 번은 '짧은 터짐 셋 + 꼬리'. 스무 사람이 저마다의 빠르기로 칩니다. */
 let clapBuf;
@@ -512,9 +518,9 @@ const NAMES={g:'지훈 현우 성민 준호 민수 동현 상현 민재 승현 �
 const nameClip={};
 async function loadName(k,n){if(!NAMES[k].includes(n)){nameClip[k]=null;return}try{const r=await fetch(AUDIO_DIR+'names/'+k+'_'+encodeURIComponent(n)+'.m4a');if(!r.ok)throw 0;nameClip[k]=await AC.decodeAudioData(await r.arrayBuffer())}catch(e){nameClip[k]=null}}
 async function say(id){const L=SCRIPT[id],named=id==='open'&&nameClip.g&&nameClip.b,text=named?L.show.replace(/\{g\}/g,G).replace(/\{b\}/g,B):L.say;
-  talking=true;play('mc','talk');ambTo(Math.min(ambLvl,.3),.4);
+  talking=true;play('mc','talk');ambTo(Math.min(ambLvl,.3),.4);if(preOn)preTo(PRE_LVL*.5,.4);
   await Promise.all([type(text),named?playClip(nameClip.g).then(()=>playClip(nameClip.b)):clips[id]?playClip(clips[id]):silent(L.say)]);
-  talking=false;play('mc','idle');ambTo(ambLvl,.8);
+  talking=false;play('mc','idle');ambTo(ambLvl,.8);if(preOn)preTo(PRE_LVL,.8);
 }
 
 /* ───────── 예식 순서 ───────── */
@@ -524,7 +530,7 @@ STEPS.forEach(([id,label],i)=>{const b=document.createElement('button');b.type='
   const li=document.createElement('li');li.appendChild(b);stepsEl.appendChild(li)});
 function mark(i){[...stepsEl.children].forEach((li,k)=>{li.className=k<i?'done':k===i?'now':''})}
 function cut(){run++;if(voiceSrc){try{voiceSrc.onended=null;voiceSrc.stop()}catch(e){}voiceSrc=null}if(bus){try{bus.disconnect()}catch(e){}}if(AC){bus=AC.createGain();bus.connect(master)}typing=null;talking=false;COU.goal=null;endGate()}
-function finish(){live=false;const n=document.getElementById('clapNote');
+function finish(){live=false;setPre(true,3,.7);const n=document.getElementById('clapNote');
   if(gate){n.hidden=false;n.textContent=gateOk?`보내 주신 박수 ${gate.n}번, 단상까지 잘 들렸습니다.`:`박수 ${gate.n}번 — 6초 안에 ${GATE_N}번이면 행진까지 보실 수 있어요.`}else n.hidden=true;if(hush)hush.pause();mark(STEPS.length);document.getElementById('skip').hidden=true;
   pose();const me=run;later(200,async()=>{if(me!==run)return;await makePhoto();if(me===run)document.getElementById('end').classList.add('on')})}
 /* 기념사진 — 두 사람이 단상에 나란히 서고 불이 다 켜진 장면을 한 장으로.
@@ -572,13 +578,15 @@ const SCENE={
   async open(st){
     await st(wait(700));document.getElementById('banner').classList.add('on');petIn.bird(run);ambLvl=.17;ambTo(ambLvl,2);await st(wait(500));
     await st(say('open'));
-    play('mc','intro');MUSIC.bride();COU.on=true;COU.dir='up';COU.y=452;COU.dist=0;COU.a=COU.at=0;GUESTS.s='turn';   // 문 바로 안쪽, 처음엔 안 보임   // 하객이 버진로드 쪽으로 고개를 돌림
+    play('mc','intro');setPre(false,1.2);MUSIC.bride();   // 입장곡이 시작되면 대기 음악은 물러남
+    COU.on=true;COU.dir='up';COU.y=452;COU.dist=0;COU.a=COU.at=0;GUESTS.s='turn';   // 문 바로 안쪽, 처음엔 안 보임   // 하객이 버진로드 쪽으로 고개를 돌림
     await st(doorTo(1));await st(coupleFade(1));await st(walkTo(232,30));doorTo(0);await st(walkTo(202,20));
     COU.on=false;arrive();hearts(10);later(900,()=>GUESTS.s='back');await st(wait(1000));play('groom','bow');play('bride','bow');await st(wait(1500));play('mc','idle')},
   /* 축하 박수 — 관문: 6초 안에 12번이면 행진까지 */
   async clap(st){const who=document.getElementById('who');who.textContent='안내 · 박수를 보내 주세요';
+    await st(say('clap'));   // 사회자가 박수를 청한 뒤에 관문이 열림 — 박수 소리가 목소리를 덮지 않게
     gate={n:0,t0:-1,done:false};gN.textContent=`👏 0 / ${GATE_N}`;gS.textContent='화면을 톡톡 두드려 주세요';gBar.style.width='100%';gateEl.hidden=false;frameEl.classList.add('tap');
-    play('mc','intro');GUESTS.s='clap';petIn.cat(run);claps(9,.45);hearts(8);type('두 분께 축하의 박수를! 화면을 톡톡 두드려 주세요.');
+    play('mc','intro');GUESTS.s='clap';petIn.cat(run);claps(9,.45);hearts(8);
     const g0=clock;
     gateOk=await st(new Promise(res=>{gate.end=v=>{if(gate.done)return;gate.done=true;res(v)};
       const chk=()=>{if(!gate||gate.done)return;if((gate.t0<0&&clock-g0>9000)||(gate.t0>=0&&clock-gate.t0>GATE_MS))gate.end(false);else later(100,chk)};chk()}));
@@ -598,7 +606,7 @@ const SCENE={
 };
 async function ceremony(from=0){cut();live=true;if(hush&&!paused)hush.play().catch(()=>{});const me=run,st=async p=>{const v=await p;if(me!==run)throw 0;return v};
   prep();document.getElementById('end').classList.remove('on');document.getElementById('skip').hidden=false;
-  dlg.classList.add('on');lineEl.textContent='';ambLvl=from>1?.17:.6;ambTo(ambLvl,1);
+  dlg.classList.add('on');lineEl.textContent='';ambLvl=from>1?.17:.6;ambTo(ambLvl,1);setPre(!from,1);
   try{
     if(from){   // 건너뛴 단계가 끝난 모습으로 무대를 세움: 두 사람은 무대 위, 이름표·제비, (행진이면) 관문 통과로 보고 고양이·비숑까지
       document.getElementById('banner').classList.add('on');fade=0;ambLvl=.17;ambTo(ambLvl,1);petHome('bird');
@@ -642,7 +650,7 @@ async function enter(quiet){
   unlockIOS();if(!AC)audioStart();else AC.resume();setMute(quiet);
   snd.classList.remove('on');document.getElementById('intro').classList.add('out');
   dlg.classList.add('on');lineEl.textContent='잠시만 기다려 주세요…';     // 느린 통신에서 녹음을 받는 동안
-  await Promise.all([...['open','march'].filter(k=>!(k in clips)).map(loadClip),loadName('g',G),loadName('b',B)]);
+  await Promise.all([...['open','clap','march'].filter(k=>!(k in clips)).map(loadClip),loadName('g',G),loadName('b',B)]);
   layout();ceremony();
 }
 document.getElementById('sndOn').addEventListener('click',()=>enter(false));
