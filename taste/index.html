@@ -315,8 +315,8 @@ const petIn={
   bird(me){const p=PETS.bird;Object.assign(p,{on:true,x:-16,y:30,face:1});petGo(p,PET_HOME.bird.x,PET_HOME.bird.y,70,18).then(()=>{if(me===run)petSound('bird')})},
   cat(me){const p=PETS.cat;Object.assign(p,{on:true,x:W+18,y:PET_HOME.cat.y,face:-1});petGo(p,PET_HOME.cat.x,PET_HOME.cat.y,26).then(()=>{if(me===run){p.face=-1;petSound('cat')}})},
   dog(me){const p=PETS.dog;Object.assign(p,{on:true,x:146,y:478,alpha:1});petGo(p,146,232,70).then(()=>me===run&&petGo(p,PET_HOME.dog.x,PET_HOME.dog.y,50)).then(()=>{if(me===run)petSound('dog')})},
-  // 행진: 두 사람 바로 앞(24점 아래)에서 같은 속도로 길을 안내 — 뒤늦게 뒤따르면 가려지고 어색했음
-  march(me){const p=PETS.dog;if(!p.on)return;p.goal=null;p.lead=true}};
+  // 행진: 비숑은 무대에 남아 꼬리 흔들며 배웅 — 뒤따르면 어색하고, 앞장서면 두 사람보다 눈에 띄었음(2026-11-29)
+  march(me){}};
 petReset();
 
 /* ───────── 화면 ───────── */
@@ -588,7 +588,7 @@ const SCENE={
     await st(walkTo(410,42));
     // 문 앞에서 멈춰 뽀뽀: 웃음 → 마주 보며 눈 감음 → 뽀뽀(하트가 터짐) → 다시 웃음. 그다음 문이 열리고 나감
     COU.pose='couple-kiss-0';await st(wait(500));COU.pose='couple-kiss-1';await st(wait(550));
-    COU.pose='couple-kiss-2';chime([1568,2093]);for(let i=0;i<7;i++)later(i*90,()=>heartAt(COU.x-10+Math.random()*20,COU.y-96+Math.random()*8));PETS.dog.jump=12;
+    COU.pose='couple-kiss-2';chime([1568,2093]);for(let i=0;i<7;i++)later(i*90,()=>heartAt(COU.x-10+Math.random()*20,COU.y-96+Math.random()*8));
     await st(wait(1500));COU.pose='couple-kiss-0';await st(wait(450));COU.pose=null;
     await st(doorTo(1));await st(walkTo(500,36));COU.on=false;await st(doorTo(0));await st(wait(600))}
 };
