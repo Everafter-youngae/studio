@@ -281,8 +281,8 @@ for(const n of ['bird-perch','bird-peck','bird-fly-0','bird-fly-1','cat-sit-0','
   'dog-sit-0','dog-sit-1','dog-sit-2','dog-jump',...[0,1,2,3].flatMap(i=>[`dog-run-down-${i}`,`dog-run-up-${i}`])])IMG['pet-'+n]=img('pet-'+n);
 const PET_HOME={bird:{x:170,y:70},cat:{x:214,y:212},dog:{x:92,y:214}};
 const PETS={bird:{k:'bird'},cat:{k:'cat'},dog:{k:'dog'}};
-function petReset(){for(const p of Object.values(PETS))Object.assign(p,{on:false,goal:null,dist:0,jump:0,face:1,alpha:1,...PET_HOME[p.k]})}
-function petHome(k){Object.assign(PETS[k],{on:true,goal:null,jump:0,alpha:1,face:k==='cat'?-1:1,...PET_HOME[k]})}
+function petReset(){for(const p of Object.values(PETS))Object.assign(p,{on:false,goal:null,lead:false,dist:0,jump:0,face:1,alpha:1,...PET_HOME[p.k]})}
+function petHome(k){Object.assign(PETS[k],{on:true,goal:null,lead:false,jump:0,alpha:1,face:k==='cat'?-1:1,...PET_HOME[k]})}
 const petGo=(p,x,y,v,arc=0)=>new Promise(res=>{p.goal={x0:p.x,y0:p.y,x,y,v,arc,res,t:0,len:Math.hypot(x-p.x,y-p.y)||1};if(x!==p.x)p.face=x>p.x?1:-1});
 function petStep(p,dt){const g=p.goal;if(!g)return;const d=g.v*dt;g.t=Math.min(1,g.t+d/g.len);p.dist+=d;
   p.x=g.x0+(g.x-g.x0)*g.t;p.y=g.y0+(g.y-g.y0)*g.t-g.arc*Math.sin(g.t*Math.PI);if(g.t>=1){p.x=g.x;p.y=g.y;p.goal=null;g.res()}}
@@ -290,6 +290,7 @@ function petImg(p){const mv=!!p.goal,f=(n)=>IMG['pet-'+n];
   if(p.k==='bird')return mv?f(`bird-fly-${(clock/110|0)%2}`):f(clock%3200<260?'bird-peck':'bird-perch');
   if(p.jump>0)return f(p.k+'-jump');
   if(p.k==='cat')return mv?f(`cat-walk-${Math.floor(p.dist/3)%4}`):f(clock%4100<300?'cat-sit-2':`cat-sit-${(clock/900|0)%2}`);
+  if(p.lead)return f(`dog-run-down-${Math.floor(p.dist/3)%4}`);
   return mv?f(`dog-run-${p.goal.y<p.goal.y0-1?'up':'down'}-${Math.floor(p.dist/3)%4}`):f(`dog-sit-${[0,1,0,2][(clock/450|0)%4]}`)}
 const flipCache=new Map();
 function flipped(im){if(!im||!im.naturalWidth)return im;let c=flipCache.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.translate(im.width,0);x.scale(-1,1);x.drawImage(im,0,0);flipCache.set(im,c)}return c}
@@ -313,7 +314,8 @@ const petIn={
   bird(me){const p=PETS.bird;Object.assign(p,{on:true,x:-16,y:30,face:1});petGo(p,PET_HOME.bird.x,PET_HOME.bird.y,70,18).then(()=>{if(me===run)petSound('bird')})},
   cat(me){const p=PETS.cat;Object.assign(p,{on:true,x:W+18,y:PET_HOME.cat.y,face:-1});petGo(p,PET_HOME.cat.x,PET_HOME.cat.y,26).then(()=>{if(me===run){p.face=-1;petSound('cat')}})},
   dog(me){const p=PETS.dog;Object.assign(p,{on:true,x:146,y:478,alpha:1});petGo(p,146,232,70).then(()=>me===run&&petGo(p,PET_HOME.dog.x,PET_HOME.dog.y,50)).then(()=>{if(me===run)petSound('dog')})},
-  march(me){const p=PETS.dog;if(!p.on)return;later(1200,()=>{if(me!==run)return;petGo(p,140,232,40).then(()=>me===run&&petGo(p,140,500,36))})}};
+  // 행진: 두 사람 바로 앞(24점 아래)에서 같은 속도로 길을 안내 — 뒤늦게 뒤따르면 가려지고 어색했음
+  march(me){const p=PETS.dog;if(!p.on)return;p.goal=null;p.lead=true}};
 petReset();
 
 /* ───────── 화면 ───────── */
@@ -355,7 +357,10 @@ function frame(now){
   // ── 월드 그리기 (1점 = 1px) ──
   wx.imageSmoothingEnabled=false;wx.clearRect(0,0,W,H);put(BG,0,0);
   put(frameOf('mc'),ACT.mc.x-36,ACT.mc.y-93);put(LECT,24,148);put(LECT_FLOWER,37,142);   // 사회자 → 단상(고정 가림) → 단상 위 꽃병
-  for(const p of Object.values(PETS))petStep(p,dt);drawPet(PETS.bird);                // 아치 위 제비
+  for(const p of Object.values(PETS))petStep(p,dt);
+  {const p=PETS.dog;if(p.lead){const tx=146,ty=COU.on?COU.y+24:p.y,k=Math.min(1,dt*5),ny=p.y+(ty-p.y)*k;p.dist+=Math.abs(ny-p.y)+Math.abs((tx-p.x)*k);p.x+=(tx-p.x)*k;p.y=ny;
+    p.alpha=Math.max(0,Math.min(1,(500-p.y)/22));if(p.alpha<=0){p.lead=false;p.on=false}}}
+  drawPet(PETS.bird);                                                                 // 아치 위 제비
   drawGuests();                                                                       // 하객과 벤치 등받이
   if(DOOR.k>0&&doorLight()){wx.globalAlpha=Math.min(1,DOOR.k*1.5);put(DOOR.lit,DOOR.FX,DOOR.FY);wx.globalAlpha=1}   // 문 안쪽 빛
   if(COU.on&&PETS.dog.on&&PETS.dog.y<COU.y)drawPet(PETS.dog),PETS.dog._drawn=true;   // 두 사람보다 뒤(위)에 있는 비숑은 먼저
@@ -525,11 +530,11 @@ function pose(){COU.on=false;COU.goal=null;SLIDE.on=false;DOOR.k=DOOR.to=0;cam.y
   const cs=[C.banana,C.sky,C.ivory,C.skyL,C.pink];still=[];for(let i=0;i<W*.5;i++)still.push({x:Math.random()*W|0,y:Math.random()*H*.85|0,c:cs[i%5],w:1+(Math.random()*2|0)})}
 let photoFile=null,photoURL=null;
 async function makePhoto(){
-  try{await Promise.all([document.fonts.load('300 64px "Noto Serif KR"',G+B+' ·'),document.fonts.load('800 30px Poppins','EVERAFTER'),document.fonts.load('300 23px "Noto Sans KR"','사회자 시뮬레이션에서 0123456789.')])}catch(e){}
+  try{await Promise.all([document.fonts.load('300 64px "Noto Serif KR"',G+B+' ♥'),document.fonts.load('800 30px Poppins','EVERAFTER'),document.fonts.load('300 23px "Noto Sans KR"','사회자 시뮬레이션에서 0123456789.')])}catch(e){}
   const sc=Math.max(2,Math.floor(1000/W)),hw=W*sc,hh=H*sc,pad=44,c=document.createElement('canvas');c.width=hw+pad*2;c.height=pad+hh+240;const x=c.getContext('2d');
   x.fillStyle='#FFFDF5';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=false;x.drawImage(world,0,0,world.width,world.height,pad,pad,hw,hh);
   x.strokeStyle='#0F2A33';x.lineWidth=2;x.strokeRect(pad-1,pad-1,hw+2,hh+2);
-  const y0=pad+hh,names=`${G} · ${B}`;x.textBaseline='alphabetic';x.fillStyle='#0F2A33';
+  const y0=pad+hh,names=`${G} ♥ ${B}`;x.textBaseline='alphabetic';x.fillStyle='#0F2A33';
   let fs=64;x.font=`300 ${fs}px "Noto Serif KR"`;while(x.measureText(names).width>hw&&fs>28){fs-=2;x.font=`300 ${fs}px "Noto Serif KR"`}
   x.fillText(names,pad,y0+98);
   const d=new Date();x.fillStyle='#6E6A64';x.font='300 23px "Noto Sans KR"';x.fillText(`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.  사회자 시뮬레이션에서`,pad,y0+146);
@@ -595,7 +600,7 @@ async function ceremony(){const from=0;cut();live=true;if(hush&&!paused)hush.pla
 layout();let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,120)});
 const clean=v=>v.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z]/g,'').slice(0,8);   // 한글·영문만. 이모지·기호·숫자는 버림
 const snd=document.getElementById('snd');
-function setNames(g,b){G=clean(g||'')||'민수';B=clean(b||'')||'지영';document.getElementById('banner').textContent=`${G} · ${B}`}
+function setNames(g,b){G=clean(g||'')||'민수';B=clean(b||'')||'지영';document.getElementById('banner').textContent=`${G} ♥ ${B}`}
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();
   setNames(document.getElementById('g').value,document.getElementById('b').value);
   document.activeElement&&document.activeElement.blur();snd.classList.add('on')});
