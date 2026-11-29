@@ -101,8 +101,11 @@ for w in ['groom','bride']:
   b=L(w+'-idle-0');H=HEAD_H[w]
   breathe(b,H).save(w+'-idle-1.png')
   for n in [f'{w}-walk-down-{i}' for i in range(4)]:plant(b,H,L(n)).save(n+'.png')
-  # 손 흔들기는 신랑·신부 모두 기준 얼굴과 같은 시트의 그림이라 원본 그대로(덮어씌우면 목·나비넥타이 쪽에 이음매가 생겼음)
   b.save(w+'-bow-0.png')                                 # 인사 첫 장 = 기준 얼굴
+  if w=='bride':
+    # 손 흔들기는 인사와 다른 그림이라, 작게 줄이면 귀·턱 선이 얼굴 윤곽과 겹쳐 '얼굴이 두 겹'으로 보였음(2026-11-29)
+    # → 기준 얼굴을 턱까지 덮되 원래 그림은 지우지 않음(지우면 얼굴 옆의 손이 지워짐)
+    for n in ['bride-wave-0','bride-wave-1']:plant(b,44,L(n),clear=0).save(n+'.png')
   if w=='groom':
     # 손 든 장면: 대기 그림 전체 + 원본에서 들어 올린 팔만. (얼굴만 덮으면 윙크 그림의 목·턱 선이 남았음)
     raw=L('groom-wave-1');rp=raw.load();out=b.copy();o=out.load();W_,H_=out.size
