@@ -327,12 +327,15 @@ const world=document.createElement('canvas');world.width=W;world.height=H;const 
 let D=2,VW=W,VH=H;const cam={y:0};
 const EMBED=document.documentElement.classList.contains('embed');
 function layout(){
-  const dlgEl=document.getElementById('dlg'),stepsH=30,availW=innerWidth-(innerWidth>=900?48:0),availH=innerHeight-dlgEl.offsetHeight-stepsH-28;
+  const dlgEl=document.getElementById('dlg'),stepsH=30,availW=innerWidth-(innerWidth>=900?48:0);
+  // 대사 상자 자리는 비어 있을 때도 다 찬 높이(얼굴 + 위아래 여백)로 잡음 — 시작 전엔 비어 있어 낮게 재지는 바람에
+  // 시작 전 그림이 크게 잡혔다가 예식이 열리면 배율이 한 단계 떨어져 세로로 길쭉해졌음(PC 576×544 → 432×495, 2026-11-29)
+  const faceCss=innerWidth>=900?156:104,dlgH=Math.max(dlgEl.offsetHeight,faceCss+(innerWidth>=900?30:22)),availH=innerHeight-dlgH-stepsH-28;
   const dpr=window.devicePixelRatio||1;D=Math.max(1,Math.min(12,Math.floor(availW*dpr/SAFE_W),Math.floor(availH*dpr/STAGE_H)));
   const S=D/dpr;VW=Math.min(W,Math.floor(availW/S));VH=Math.min(H,Math.floor(availH/S));
   view.width=VW*D;view.height=VH*D;view.style.width=VW*D/dpr+'px';view.style.height=VH*D/dpr+'px';
   dlgEl.style.width=Math.min(VW*S,innerWidth-(EMBED?0:16),innerWidth>=900?760:9999)+'px';
-  const face=document.getElementById('face');face.width=face.height=52;face.style.width=face.style.height=(innerWidth>=900?156:104)+'px';   // 52점을 정수배(2·3배)로
+  const face=document.getElementById('face');face.width=face.height=52;face.style.width=face.style.height=faceCss+'px';   // 52점을 정수배(2·3배)로
   const bn=document.getElementById('banner');bn.style.top=Math.round(4*S)+'px';bn.style.fontSize=Math.max(11,Math.round(9*S))+'px';bn.style.padding=`${Math.round(2*S)}px ${Math.round(5*S)}px`;
 }
 /* 시계는 화면이 보일 때만 갑니다. 기다림(wait)·걸음·자막·동작이 모두 이 시계를 봅니다 (setTimeout 금지) */

@@ -293,7 +293,7 @@ html.js .r.on{opacity:1;transform:none}
 .vx-taste-lnk{margin-top:clamp(28px,3.6vw,44px);font-size:15px;color:var(--banana);border-bottom:1px solid rgba(255,235,176,.4)}
 .vx-taste-lnk:hover{border-bottom-color:var(--banana)}
 .vx-taste-hint{margin-top:20px;font-size:12.5px;line-height:1.8;color:var(--night-muted)}
-.vx-taste-stage iframe{display:block;width:100%;height:clamp(540px,78vh,680px);border:0;background:var(--night)}
+.vx-taste-stage iframe{display:block;width:100%;height:clamp(560px,82vh,740px);border:0;background:var(--night)}   /* 740: 그림 2배(576×≈550) + 식순 + 대사 상자가 함께 들어가는 높이 */
 @media (max-width:1024px){.vx-taste{grid-template-columns:minmax(0,1fr)}.vx-taste-stage{margin-inline:calc(var(--pad) * -1)}.vx-taste-stage iframe{height:min(640px,86svh)}}
 .vx-lead{
   font-family:var(--serif-ko);font-weight:300;
